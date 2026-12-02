@@ -49,6 +49,12 @@ class GrouperTest {
     }
 
     @Test
+    void theSameAmountWithMoreDecimalsIsAFormatChange() {
+        assertThat(Grouper.valuePattern(fee("a.xml", 1, 1, "700", "700.00")))
+                .isEqualTo("<number> → <number> (same value, different format)");
+    }
+
+    @Test
     void codesAreKeptAsTheyAre() {
         var status = "OrgnlPmtInfAndSts[1]/TxInfAndSts[1]/TxSts";
         var groups = group(List.of(

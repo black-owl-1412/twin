@@ -89,7 +89,9 @@ public final class Grouper {
 
     private static String direction(String before, String after) {
         if (NUMBER.matcher(before).matches() && NUMBER.matcher(after).matches()) {
-            return new BigDecimal(after).compareTo(new BigDecimal(before)) > 0 ? " (higher)" : " (lower)";
+            int c = new BigDecimal(after).compareTo(new BigDecimal(before));
+            // 700 -> 700.00 is the same amount written differently: a format change, not a price change.
+            return c > 0 ? " (higher)" : c < 0 ? " (lower)" : " (same value, different format)";
         }
         String a = before.replace(EXEC_DATE, "");
         String b = after.replace(EXEC_DATE, "");
