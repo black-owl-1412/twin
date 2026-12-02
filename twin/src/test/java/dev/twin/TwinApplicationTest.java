@@ -22,6 +22,7 @@ class TwinApplicationTest {
     private Path replayWithOneGroup() throws Exception {
         var group = new ReportGroup(
                 "abc123def456",
+                "abc123def456",
                 "A[*]/TxSts",
                 Kind.CHANGED,
                 "ACCP → RJCT",

@@ -98,7 +98,14 @@ public final class TwinApplication {
             Report earlier = Report.read(Path.of(options.get("--report")));
             List<DiffGroup> groups = earlier.groups().stream()
                     .map(g -> new DiffGroup(
-                            g.id(), g.pathPattern(), g.kind(), g.valuePattern(), g.count(), g.files(), g.samples()))
+                            g.id(),
+                            g.cluster(),
+                            g.pathPattern(),
+                            g.kind(),
+                            g.valuePattern(),
+                            g.count(),
+                            g.files(),
+                            g.samples()))
                     .toList();
             return labelAndWrite(earlier, groups, options, env);
         } catch (Exception e) {

@@ -89,4 +89,44 @@ class GrouperTest {
         var second = group(List.of(fee("z.xml", 3, 9, "1.00", "2.50")));
         assertThat(first.getFirst().id()).isEqualTo(second.getFirst().id()).hasSize(12);
     }
+
+    @Test
+    void fieldsOnExactlyTheSameTransactionsAreOneChange() {
+        String tx = "OrgnlPmtInfAndSts[1]/TxInfAndSts[%d]/";
+        List<Difference> differences = new ArrayList<>();
+        for (String file : List.of("a.xml", "b.xml")) {
+            differences.add(new Difference(file, tx.formatted(1) + "TxSts", Kind.CHANGED, "ACCP", "RJCT"));
+            differences.add(new Difference(file, tx.formatted(1) + "StsRsnInf[1]/Rsn/Cd", Kind.ADDED, null, "AM12"));
+            differences.add(new Difference(file, tx.formatted(1) + "ChrgsInf/Amt", Kind.REMOVED, "5.00", null));
+        }
+        // The file status changes in a.xml only: covered by the transactions' files, so part of the same change.
+        differences.add(new Difference("a.xml", "OrgnlGrpInfAndSts/GrpSts", Kind.CHANGED, "ACCP", "PART"));
+        // A fee change on other transactions of the same files is a separate change.
+        differences.add(new Difference("a.xml", tx.formatted(2) + "ChrgsInf/Amt", Kind.CHANGED, "5.00", "6.00"));
+
+        var groups = group(differences);
+
+        assertThat(groups).hasSize(5);
+        String rejection = groups.getFirst().cluster();
+        assertThat(groups.stream().filter(g -> g.cluster().equals(rejection)))
+                .extracting(DiffGroup::valuePattern)
+                .containsExactlyInAnyOrder("ACCP → RJCT", "(none) → AM12", "<number> → (none)", "ACCP → PART");
+        assertThat(groups.getLast().valuePattern()).isEqualTo("<number> → <number> (higher)");
+        assertThat(groups.getLast().cluster()).isNotEqualTo(rejection);
+    }
+
+    @Test
+    void aChangeOnSomeOfTheTransactionsIsNotHiddenInABiggerOne() {
+        String tx = "OrgnlPmtInfAndSts[1]/TxInfAndSts[%d]/";
+        List<Difference> differences = new ArrayList<>();
+        for (int i = 1; i <= 3; i++) {
+            differences.add(new Difference("a.xml", tx.formatted(i) + "ChrgsInf/Amt", Kind.CHANGED, "5.00", "6.00"));
+        }
+        // Only transaction 2 is also rejected: a subset, so it stays a change of its own.
+        differences.add(new Difference("a.xml", tx.formatted(2) + "TxSts", Kind.CHANGED, "ACCP", "RJCT"));
+
+        var groups = group(differences);
+
+        assertThat(groups).extracting(DiffGroup::cluster).doesNotHaveDuplicates();
+    }
 }

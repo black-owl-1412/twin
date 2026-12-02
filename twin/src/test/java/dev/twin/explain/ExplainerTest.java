@@ -14,6 +14,7 @@ class ExplainerTest {
 
     static final DiffGroup FEES = new DiffGroup(
             "abc123",
+            "abc123",
             "OrgnlPmtInfAndSts[*]/TxInfAndSts[*]/ChrgsInf/Amt",
             Kind.CHANGED,
             "<number> → <number> (higher)",
@@ -27,7 +28,7 @@ class ExplainerTest {
                     Map.of("amount", "10000.00", "currency", "USD"))));
 
     private static Explainer.Explanation explain(StubLlm stub) throws InterruptedException {
-        return new Explainer(stub.client(Duration.ofSeconds(5))).explain(FEES, "diff --git ...", "Raise fees");
+        return new Explainer(stub.client(Duration.ofSeconds(5))).explain(List.of(FEES), "diff --git ...", "Raise fees");
     }
 
     @Test

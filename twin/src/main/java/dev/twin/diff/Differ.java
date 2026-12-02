@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Compares two flattened reports of the same input file, field by field. */
 public final class Differ {
@@ -27,6 +29,15 @@ public final class Differ {
                 differences.add(new Difference(file, path, Kind.ADDED, null, after));
             }
         });
+        // An attribute of an element that appeared or disappeared says nothing new: "the fee is gone" already covers
+        // "the fee's currency is gone", and keeping it would split one change into one group per currency.
+        Set<String> appearedOrGone = differences.stream()
+                .filter(d -> d.kind() != Kind.CHANGED)
+                .map(Difference::path)
+                .collect(Collectors.toSet());
+        differences.removeIf(d -> d.kind() != Kind.CHANGED
+                && d.path().contains("/@")
+                && appearedOrGone.contains(d.path().substring(0, d.path().lastIndexOf("/@"))));
         return differences;
     }
 }

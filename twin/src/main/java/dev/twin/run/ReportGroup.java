@@ -11,10 +11,12 @@ import java.util.List;
  *
  * @param label {@code intended_change}, {@code probable_regression}, {@code unexplained} or {@code approved}
  * @param confidence the model's own estimate, null when no model was asked
- * @param attempts model calls made for this group (0 when approved or without a model)
+ * @param cluster groups with the same cluster are one change, labelled by one model call
+ * @param attempts model calls made for this cluster, on its first group (0 when approved or without a model)
  */
 public record ReportGroup(
         String id,
+        String cluster,
         String pathPattern,
         Kind kind,
         String valuePattern,
@@ -37,6 +39,7 @@ public record ReportGroup(
     static ReportGroup of(DiffGroup g, String label, String reason, Double confidence, int attempts, double seconds) {
         return new ReportGroup(
                 g.id(),
+                g.cluster(),
                 g.pathPattern(),
                 g.kind(),
                 g.valuePattern(),

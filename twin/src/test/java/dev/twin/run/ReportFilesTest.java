@@ -15,6 +15,7 @@ class ReportFilesTest {
     private static ReportGroup group(String label, String reason) {
         return new ReportGroup(
                 "abc123def456",
+                "abc123def456",
                 "OrgnlPmtInfAndSts[*]/TxInfAndSts[*]/ChrgsInf/Amt",
                 Kind.CHANGED,
                 "<number> → <number> (higher)",

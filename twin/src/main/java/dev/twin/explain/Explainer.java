@@ -5,10 +5,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.twin.diff.DiffGroup;
 import dev.twin.explain.LlmClient.LlmException;
 import java.io.IOException;
+import java.util.List;
 import java.util.Set;
 
 /**
- * Labels one group of differences with one model call, validated, retried once.
+ * Labels one change (a cluster of difference groups) with one model call, validated, retried once.
  *
  * <p>The model only chooses a label and writes a reason; the code decides what a label means (§6 of the
  * architecture). If both attempts fail, the group is {@code unexplained}, which the gate treats as a regression:
@@ -42,8 +43,8 @@ public final class Explainer {
         this.llm = llm;
     }
 
-    public Explanation explain(DiffGroup group, String mrDiff, String ticket) throws InterruptedException {
-        String user = Prompt.user(group, mrDiff, ticket);
+    public Explanation explain(List<DiffGroup> cluster, String mrDiff, String ticket) throws InterruptedException {
+        String user = Prompt.user(cluster, mrDiff, ticket);
         String error = null;
         for (int attempt = 1; attempt <= 2; attempt++) {
             String message = error == null

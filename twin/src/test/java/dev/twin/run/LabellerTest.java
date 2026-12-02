@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class LabellerTest {
 
     private static DiffGroup group(String id) {
-        return new DiffGroup(id, "A[*]/TxSts", Kind.CHANGED, "ACCP → RJCT", 3, 2, List.of());
+        return new DiffGroup(id, id, "A[*]/TxSts", Kind.CHANGED, "ACCP → RJCT", 3, 2, List.of());
     }
 
     @Test
