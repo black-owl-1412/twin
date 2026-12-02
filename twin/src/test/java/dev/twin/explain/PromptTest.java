@@ -67,4 +67,15 @@ class PromptTest {
             assertThat(user).as(mr.toString()).doesNotContain("heldout").doesNotContain(expected.strip());
         }
     }
+
+    @Test
+    void receiptTimesAreAlsoShownInParisTime() {
+        // Winter (UTC+1) and summer (UTC+2): the cut-off rule works in Paris time.
+        assertThat(Prompt.withLocalTime("receivedAt", "2026-03-19T14:42:29Z"))
+                .isEqualTo("2026-03-19T14:42:29Z (2026-03-19 15:42 Europe/Paris)");
+        assertThat(Prompt.withLocalTime("receivedAt", "2026-04-02T13:30:00Z"))
+                .endsWith("(2026-04-02 15:30 Europe/Paris)");
+        assertThat(Prompt.withLocalTime("receivedAt", "not a time")).isEqualTo("not a time");
+        assertThat(Prompt.withLocalTime("amount", "10.00")).isEqualTo("10.00");
+    }
 }
