@@ -1,0 +1,13 @@
+diff --git a/payment-service/src/main/resources/application.yml b/payment-service/src/main/resources/application.yml
+index 62d3123..41a5f9d 100644
+--- a/payment-service/src/main/resources/application.yml
++++ b/payment-service/src/main/resources/application.yml
+@@ -43,7 +43,7 @@ payment:
+   # Fee per accepted transfer: clamp(amount x rate, min, max) + urgent surcharge, rounded HALF_EVEN.
+   # Amounts are in the transfer's own currency.
+   fees:
+-    EUR: { rate: 0, min: 0.00, max: 0.00, urgent-surcharge: 1.50 }
++    EUR: { rate: 0, min: 0.00, max: 0.00, urgent-surcharge: 2.00 }
+     USD: { rate: 0.0015, min: 5.00, max: 75.00, urgent-surcharge: 0 }
+     GBP: { rate: 0.0015, min: 5.00, max: 75.00, urgent-surcharge: 0 }
+     CHF: { rate: 0.0015, min: 5.00, max: 75.00, urgent-surcharge: 0 }

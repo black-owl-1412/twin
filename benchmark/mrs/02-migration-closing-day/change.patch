@@ -1,0 +1,12 @@
+diff --git a/payment-service/src/main/resources/application.yml b/payment-service/src/main/resources/application.yml
+index 62d3123..c6c79c1 100644
+--- a/payment-service/src/main/resources/application.yml
++++ b/payment-service/src/main/resources/application.yml
+@@ -31,6 +31,7 @@ payment:
+     - 2026-01-01
+     - 2026-04-03 # Good Friday
+     - 2026-04-06 # Easter Monday
++    - 2026-04-14 # core banking migration (OPS-97)
+     - 2026-05-01
+     - 2026-12-25
+     - 2026-12-26

@@ -1,0 +1,18 @@
+diff --git a/payment-service/src/main/java/dev/twin/payment/domain/FeeCalculator.java b/payment-service/src/main/java/dev/twin/payment/domain/FeeCalculator.java
+index 17502fd..44097cf 100644
+--- a/payment-service/src/main/java/dev/twin/payment/domain/FeeCalculator.java
++++ b/payment-service/src/main/java/dev/twin/payment/domain/FeeCalculator.java
+@@ -36,11 +36,8 @@ public class FeeCalculator {
+ 
+     public BigDecimal fee(Transfer transfer, boolean urgent) {
+         FeeRule rule = rules.get(transfer.currency());
+-        BigDecimal fee = transfer.amount().multiply(rule.rate());
+-        fee = fee.max(rule.min()).min(rule.max());
+-        if (urgent) {
+-            fee = fee.add(rule.urgentSurcharge());
+-        }
++        BigDecimal surcharge = urgent ? rule.urgentSurcharge() : BigDecimal.ZERO;
++        BigDecimal fee = transfer.amount().multiply(rule.rate()).add(surcharge).max(rule.min()).min(rule.max());
+         return fee.setScale(minorUnits.get(transfer.currency()), RoundingMode.HALF_EVEN);
+     }
+ }

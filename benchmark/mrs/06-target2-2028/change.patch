@@ -1,0 +1,26 @@
+diff --git a/payment-service/src/main/resources/application.yml b/payment-service/src/main/resources/application.yml
+index 62d3123..9c69a3b 100644
+--- a/payment-service/src/main/resources/application.yml
++++ b/payment-service/src/main/resources/application.yml
+@@ -30,7 +30,7 @@ payment:
+   holidays:
+     - 2026-01-01
+     - 2026-04-03 # Good Friday
+-    - 2026-04-06 # Easter Monday
++    - 2026-04-07 # Easter Monday
+     - 2026-05-01
+     - 2026-12-25
+     - 2026-12-26
+@@ -40,6 +40,12 @@ payment:
+     - 2027-05-01
+     - 2027-12-25
+     - 2027-12-26
++    - 2028-01-01
++    - 2028-04-14 # Good Friday
++    - 2028-04-17 # Easter Monday
++    - 2028-05-01
++    - 2028-12-25
++    - 2028-12-26
+   # Fee per accepted transfer: clamp(amount x rate, min, max) + urgent surcharge, rounded HALF_EVEN.
+   # Amounts are in the transfer's own currency.
+   fees:
