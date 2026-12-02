@@ -1,4 +1,13 @@
 # Build from the repository root:  docker build -f twin/Dockerfile -t twin/twin .
+
+# The dashboard, built once; twin serve serves the files.
+FROM node:22-alpine AS dashboard
+WORKDIR /dashboard
+COPY dashboard/package.json dashboard/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY dashboard/ ./
+RUN npx ng build
+
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /src
 COPY mvnw pom.xml ./
@@ -17,6 +26,7 @@ FROM eclipse-temurin:21-jre
 RUN useradd --system --uid 10001 app
 COPY --from=build /src/twin/target/twin.jar /app/twin.jar
 COPY --from=build /src/corpus/target/corpus.jar /app/corpus.jar
+COPY --from=dashboard /dashboard/dist/dashboard/browser /app/dashboard
 WORKDIR /work
 RUN chown app /work
 USER app

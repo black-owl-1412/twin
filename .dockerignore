@@ -7,3 +7,5 @@ results/
 .vscode/
 *.env
 .env
+**/dist/
+**/.angular/

@@ -200,11 +200,14 @@ One Spring Boot app with two entry points:
 
 ## 8. dashboard (Angular)
 
-**Two pages, standalone components, `HttpClient`, no state library:**
-1. **Runs list:** date, baseline and candidate image, verdict, group counts.
-2. **Run detail:** one card per group, showing path, count, label, confidence and reason. A side-by-side table shows the 3 samples (baseline value | candidate value | input context). An **Approve as baseline** button sits on each group.
+**Two pages, standalone components, signals, `HttpClient`, no state library** (Angular 22, zoneless):
+1. **Runs list** (`GET /api/runs`): run, model, files, differences, label counts, verdict.
+2. **Run detail** (`GET /api/runs/{id}`): one section per *change* (a cluster, §5 step 6) with its label, the model's confidence and reason, then each field of the change with a side-by-side samples table (file | baseline value | candidate value | input context). **Approve as the new baseline** approves every field of the change (`POST .../groups/{groupId}/approve` per group) with an optional note; the next run skips the model for it.
 
 *Why no NgRx:* two pages with server state don't need a store, and it would add a concept to explain for no gain.
+*Why approve a whole change, not one field:* a reviewer accepts "transfers above 500,000 are now rejected", not "the reason code appeared" separately from "the status changed".
+
+The model's text is shown with Angular interpolation only (never `innerHTML`), so a reason containing HTML is displayed as text; a component test checks it. Component tests use `HttpTestingController` and run on Vitest with jsdom (no browser needed); GitHub Actions runs them with the build and a Prettier check. In development, `ng serve` proxies `/api` to `twin serve` on port 8090 (`proxy.conf.json`); in the image, `twin serve` serves the built files itself.
 
 ## 9. Azure (configuration only)
 
@@ -245,8 +248,9 @@ Measured: one payment-service container uses about 215 MB.
 
 ## 12. Containers
 
-- **Multi-stage Dockerfiles** (`payment-service/Dockerfile`, `twin/Dockerfile`, built from the repository root). The JDK stage builds with the Maven wrapper, so a clean clone needs only Docker. Dependencies are downloaded in their own layer, reused until a pom changes. The runtime stage is a JRE, the jar, and a non-root user.
+- **`docker compose up --build` is the whole demo:** it builds payment-service, the same service with benchmark MR 07 applied (`benchmark/Dockerfile.mr`, a fee change), and twin; pulls llama3.2:3b into the Ollama container; runs a self-check and then MR 07 with the model; and serves the dashboard on port 8090. Measured on the 8 GB laptop: the self-check reports 0 differences, MR 07 reports 2,551 fee differences in 1 group, labelled intended (verdict pass). Approving in the dashboard writes the repository's `twin-approvals.json`.
+- **Multi-stage Dockerfiles** (`payment-service/Dockerfile`, `twin/Dockerfile`, built from the repository root). The twin image also builds the dashboard in a Node stage, so `twin serve` can serve it. The JDK stage builds with the Maven wrapper, so a clean clone needs only Docker. Dependencies are downloaded in their own layer, reused until a pom changes. The runtime stage is a JRE, the jar, and a non-root user.
 - **twin runs its twins as sibling containers** through the mounted Docker socket (Testcontainers inside a container). Two settings make that work everywhere: `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal`, with `host.docker.internal:host-gateway` in `extra_hosts`, because from inside a container the default bridge gateway does not reach published ports on Docker Desktop.
-- **The twin container runs as root in compose.** Access to the Docker socket is root-equivalent on the host whatever the user inside the container, and the socket's group id differs from machine to machine. Running as root is the honest setting here; the image itself defaults to a non-root user.
+- **The twin container runs as root in compose.** Access to the Docker socket is root-equivalent on the host whatever the user inside the container, and the socket's group id differs from machine to machine. Running as root is the honest setting here; the image itself defaults to a non-root user. At the end it hands `results/runs` back to the host user (`TWIN_UID`, default 1000), and the dashboard container runs as that user, so the files it writes stay yours.
 - **The demo database password** in `docker-compose.yml` is a placeholder for a database that is never published outside the compose network (`PAYMENT_DB_PASSWORD` overrides it). Real deployments take credentials from the environment (§9).
 - **Integration tests build a lighter image** straight from the `-exec.jar` that Maven just built (Testcontainers `ImageFromDockerfile`), so `mvn verify` does not compile the service a second time inside Docker.

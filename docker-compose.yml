@@ -1,7 +1,14 @@
 # docker compose up --build
-#   builds both images, starts payment-service on http://localhost:8080 with its database and Ollama,
-#   and runs a twin self-check (the service against itself) into results/runs/self-check.json.
-# The dashboard and the seeded-MR demo are added in later stories (E6, E9).
+#
+# One command for the whole demo:
+#   1. builds payment-service, the same service with benchmark MR 07 applied (a fee change), and twin;
+#   2. pulls llama3.2:3b into the Ollama container (about 2 GB, once: it is kept in a volume);
+#   3. twin runs a self-check (the service against itself: 0 differences expected), then MR 07 against the
+#      service, with the model labelling the differences;
+#   4. the dashboard shows both runs on http://localhost:8090.
+#
+# On Linux, if your user id is not 1000, run with TWIN_UID=$(id -u) TWIN_GID=$(id -g) so the results and
+# twin-approvals.json stay yours.
 
 services:
   payment-db:
@@ -31,6 +38,16 @@ services:
       payment-db:
         condition: service_healthy
 
+  # Only builds the demo MR's image (twin starts it itself); the container just exits.
+  payment-service-mr:
+    build:
+      context: .
+      dockerfile: benchmark/Dockerfile.mr
+      args:
+        MR: 07-fee-rate-020
+    image: twin/payment-service:mr-demo
+    entrypoint: ["java", "-version"]
+
   ollama:
     image: ollama/ollama:latest
     environment:
@@ -43,6 +60,14 @@ services:
     ports:
       - "11434:11434"
 
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "llama3.2:3b"]
+    depends_on:
+      - ollama
+
   twin:
     build:
       context: .
@@ -51,13 +76,17 @@ services:
     # twin starts the two payment-service versions as sibling containers through the Docker socket.
     # Access to the socket is root-equivalent on the host, so running as root inside the container changes
     # nothing, and it avoids needing the socket's group id, which differs from machine to machine.
+    # The results are handed back to your user at the end.
     user: root
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./results/runs:/results
-    # Inside a container, Testcontainers must reach the sibling containers' ports through the host.
+      - ./benchmark/mrs:/mrs:ro
     environment:
+      # Inside a container, Testcontainers must reach the sibling containers' ports through the host.
       TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+      LLM_BASE_URL: http://ollama:11434/v1
+      LLM_MODEL: llama3.2:3b
     extra_hosts:
       - "host.docker.internal:host-gateway"
     entrypoint: ["sh", "-c"]
@@ -65,9 +94,42 @@ services:
       - >-
         java -jar /app/corpus.jar --seed 42 --count 1000 --out /work/corpus &&
         java -jar /app/twin.jar run --baseline twin/payment-service --candidate twin/payment-service
-        --corpus /work/corpus --out /results/self-check.json
+        --corpus /work/corpus --out /results/self-check/report.json;
+        java -jar /app/twin.jar run --baseline twin/payment-service --candidate twin/payment-service:mr-demo
+        --corpus /work/corpus --out /results/demo-07-fee-rate-020/report.json
+        --mr-diff /mrs/07-fee-rate-020/change.patch --ticket /mrs/07-fee-rate-020/ticket.md;
+        code=$$?; chown -R ${TWIN_UID:-1000}:${TWIN_GID:-1000} /results; exit $$code
     depends_on:
-      - payment-service
+      payment-service:
+        condition: service_started
+      payment-service-mr:
+        condition: service_completed_successfully
+      ollama-pull:
+        condition: service_completed_successfully
+
+  dashboard:
+    image: twin/twin
+    user: "${TWIN_UID:-1000}:${TWIN_GID:-1000}"
+    command:
+      - serve
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8090"
+      - --dashboard
+      - /app/dashboard
+      - --runs
+      - /results
+      - --approvals
+      - /approvals/twin-approvals.json
+    volumes:
+      - ./results/runs:/results:ro
+      # Approvals go to the repository's file, which CI reads: approving is a change you commit.
+      - ./twin-approvals.json:/approvals/twin-approvals.json
+    ports:
+      - "8090:8090"
+    depends_on:
+      - twin
 
 volumes:
   ollama-models:
