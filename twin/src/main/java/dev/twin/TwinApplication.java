@@ -11,6 +11,7 @@ import dev.twin.run.Report;
 import dev.twin.run.Summary;
 import dev.twin.run.TwinRunner;
 import dev.twin.run.TwinRunner.Target;
+import dev.twin.serve.RunServer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Three commands:
+ * Four commands:
  *
  * <pre>
  * twin run --baseline IMAGE --candidate IMAGE --corpus DIR --out report.json
@@ -31,6 +32,7 @@ import java.util.Map;
  * twin explain --report report.json --out labelled.json
  *          [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
  * twin note --summary summary.md     (in a GitLab merge request pipeline)
+ * twin serve [--runs results/runs] [--approvals twin-approvals.json] [--dashboard DIR] [--host H] [--port 8090]
  * </pre>
  *
  * <p>{@code run} replays the corpus and labels the difference groups. {@code explain} labels the groups of an
@@ -52,13 +54,14 @@ public final class TwinApplication {
 
     public static void main(String[] args) {
         if (args.length == 0) {
-            System.exit(usage("expected a command: run, explain or note"));
+            System.exit(usage("expected a command: run, explain, note or serve"));
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
         int code = switch (args[0]) {
             case "run" -> run(options(rest), System.getenv());
             case "explain" -> explain(options(rest), System.getenv());
             case "note" -> note(options(rest), System.getenv());
+            case "serve" -> serve(options(rest));
             default -> usage("unknown command " + args[0]);
         };
         System.exit(code);
@@ -108,6 +111,25 @@ public final class TwinApplication {
                             g.samples()))
                     .toList();
             return labelAndWrite(earlier, groups, options, env);
+        } catch (Exception e) {
+            System.err.println("twin failed: " + e);
+            return 2;
+        }
+    }
+
+    /** Serves the dashboard and its API until stopped. Exit 2 if the port cannot be opened. */
+    static int serve(Map<String, String> options) {
+        String host = options.getOrDefault("--host", "127.0.0.1");
+        int port = Integer.parseInt(options.getOrDefault("--port", "8090"));
+        try {
+            new RunServer(
+                            Path.of(options.getOrDefault("--runs", "results/runs")),
+                            Path.of(options.getOrDefault("--approvals", "twin-approvals.json")),
+                            options.containsKey("--dashboard") ? Path.of(options.get("--dashboard")) : null)
+                    .start(host, port);
+            System.out.printf("twin serve: http://%s:%d%n", host, port);
+            Thread.currentThread().join(); // the server runs on its own threads
+            return 0;
         } catch (Exception e) {
             System.err.println("twin failed: " + e);
             return 2;
@@ -202,7 +224,8 @@ public final class TwinApplication {
                                 [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
                        twin explain --report report.json --out labelled.json
                                 [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
-                       twin note --summary summary.md""");
+                       twin note --summary summary.md
+                       twin serve [--runs DIR] [--approvals FILE] [--dashboard DIR] [--host H] [--port N]""");
         return 2;
     }
 }

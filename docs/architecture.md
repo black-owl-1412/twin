@@ -142,7 +142,7 @@ Decisions:
 
 One Spring Boot app with two entry points:
 - **`twin run`** (CLI, for CI). `--baseline <image> --candidate <image> --corpus <dir> --out <report.json> [--mr-diff <file>] [--ticket <file>]`. Exit code 0 = no probable regression, 1 = probable regression, 2 = error.
-- **`twin serve`** (REST API, for the dashboard). `GET /api/runs`, `GET /api/runs/{id}`, `POST /api/runs/{id}/groups/{groupId}/approve`.
+- **`twin serve`** (REST API, for the dashboard). `GET /api/runs`, `GET /api/runs/{id}`, `POST /api/runs/{id}/groups/{groupId}/approve`. It also serves the built dashboard, so the demo is one process. *Why the JDK's built-in `HttpServer` and not Spring Boot:* three endpoints over a folder of JSON files; a framework would add more to explain than it saves. Runs are the `report.json` files twin already writes (the folder is the store); an approval appends to `twin-approvals.json`. Ids and file paths from requests are checked to stay inside their folder. There is no login: it is a local tool, and when deployed it sits behind the platform's authentication, because approving a difference changes what CI lets through.
 
 **Run steps**
 1. **Start.** Use the Testcontainers library (`GenericContainer` + `PostgreSQLContainer`) to start `baseline + db` and `candidate + db`, both with the same fixed clock. *Why:* Testcontainers already handles ports, readiness checks and cleanup. We use it in tests anyway, so that's one tool instead of hand-written Docker CLI calls.
