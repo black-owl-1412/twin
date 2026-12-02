@@ -2,6 +2,8 @@ package dev.twin.payment.domain;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -12,7 +14,11 @@ final class TestData {
     static final String CREDITOR_IBAN = "DE89370400440532013000";
 
     static final PaymentProperties PROPERTIES = new PaymentProperties(
-            Map.of("EUR", 2, "USD", 2, "GBP", 2, "CHF", 2, "JPY", 0), new BigDecimal("1000000.00"));
+            Map.of("EUR", 2, "USD", 2, "GBP", 2, "CHF", 2, "JPY", 0),
+            new BigDecimal("1000000.00"),
+            LocalTime.of(16, 0),
+            ZoneId.of("Europe/Paris"),
+            List.of(LocalDate.of(2026, 4, 3), LocalDate.of(2026, 4, 6), LocalDate.of(2026, 5, 1)));
 
     private TestData() {}
 

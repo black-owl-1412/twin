@@ -18,3 +18,23 @@ payment:
     CHF: 2
     JPY: 0
   max-amount: 1000000.00
+  # Same-day execution only for files received before the cut-off, in this zone.
+  cutoff-time: "16:00"
+  cutoff-zone: Europe/Paris
+  # TARGET2 closing days (besides weekends).
+  holidays:
+    - 2026-01-01
+    - 2026-04-03 # Good Friday
+    - 2026-04-06 # Easter Monday
+    - 2026-05-01
+    - 2026-12-25
+    - 2026-12-26
+    - 2027-01-01
+    - 2027-03-26 # Good Friday
+    - 2027-03-29 # Easter Monday
+    - 2027-05-01
+    - 2027-12-25
+    - 2027-12-26
+  # Freeze time, e.g. payment.clock.fixed=2026-03-02T10:00:00Z (twin runs and tests). Empty = real time.
+  clock:
+    fixed: ""
