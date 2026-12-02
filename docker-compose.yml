@@ -1,0 +1,73 @@
+# docker compose up --build
+#   builds both images, starts payment-service on http://localhost:8080 with its database and Ollama,
+#   and runs a twin self-check (the service against itself) into results/runs/self-check.json.
+# The dashboard and the seeded-MR demo are added in later stories (E6, E9).
+
+services:
+  payment-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: payments
+      # Local demo database only, never exposed outside the compose network. Override with an env var.
+      POSTGRES_PASSWORD: ${PAYMENT_DB_PASSWORD:-local-demo-only}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments"]
+      interval: 2s
+      retries: 30
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    image: twin/payment-service
+    environment:
+      DB_URL: jdbc:postgresql://payment-db:5432/payments
+      DB_USER: payments
+      DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-local-demo-only}
+    ports:
+      - "8080:8080"
+    depends_on:
+      payment-db:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      # Small context and one model at a time: the explainer's prompts are capped to fit a CPU laptop.
+      OLLAMA_CONTEXT_LENGTH: "4096"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ollama-models:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  twin:
+    build:
+      context: .
+      dockerfile: twin/Dockerfile
+    image: twin/twin
+    # twin starts the two payment-service versions as sibling containers through the Docker socket.
+    # Access to the socket is root-equivalent on the host, so running as root inside the container changes
+    # nothing, and it avoids needing the socket's group id, which differs from machine to machine.
+    user: root
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./results/runs:/results
+    # Inside a container, Testcontainers must reach the sibling containers' ports through the host.
+    environment:
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        java -jar /app/corpus.jar --seed 42 --count 1000 --out /work/corpus &&
+        java -jar /app/twin.jar run --baseline twin/payment-service --candidate twin/payment-service
+        --corpus /work/corpus --out /results/self-check.json
+    depends_on:
+      - payment-service
+
+volumes:
+  ollama-models:

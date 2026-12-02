@@ -85,7 +85,7 @@ Multi-stage Dockerfiles for payment-service and twin (Temurin 21 JRE, non-root u
 - AC: images build, run, and pass health checks.
 
 **S4.2 docker compose**
-`docker compose up` starts the twin API, the dashboard, Postgres and Ollama. One command runs a demo twin on a seeded MR.
+`docker compose up` starts the twin API, the dashboard, Postgres and Ollama. One command runs a demo twin on a seeded MR. (Built in two steps: first payment-service, Ollama and a twin self-check; the dashboard and the seeded-MR demo are added with E6 and E9.)
 - AC: the README "one command" works from a clean clone with Docker installed.
 
 ## E5: explainer (FR4, NFR2, NFR6) · §6

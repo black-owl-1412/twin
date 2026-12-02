@@ -229,3 +229,13 @@ benchmark/mrs/NN-short-name/
 | **Total** | **~4.5 GB** |
 
 That fits, but it's tight next to a browser. Raising WSL memory to 12 GB through `.wslconfig` is recommended.
+
+Measured: one payment-service container uses about 215 MB.
+
+## 12. Containers
+
+- **Multi-stage Dockerfiles** (`payment-service/Dockerfile`, `twin/Dockerfile`, built from the repository root). The JDK stage builds with the Maven wrapper, so a clean clone needs only Docker. Dependencies are downloaded in their own layer, reused until a pom changes. The runtime stage is a JRE, the jar, and a non-root user.
+- **twin runs its twins as sibling containers** through the mounted Docker socket (Testcontainers inside a container). Two settings make that work everywhere: `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal`, with `host.docker.internal:host-gateway` in `extra_hosts`, because from inside a container the default bridge gateway does not reach published ports on Docker Desktop.
+- **The twin container runs as root in compose.** Access to the Docker socket is root-equivalent on the host whatever the user inside the container, and the socket's group id differs from machine to machine. Running as root is the honest setting here; the image itself defaults to a non-root user.
+- **The demo database password** in `docker-compose.yml` is a placeholder for a database that is never published outside the compose network (`PAYMENT_DB_PASSWORD` overrides it). Real deployments take credentials from the environment (§9).
+- **Integration tests build a lighter image** straight from the `-exec.jar` that Maven just built (Testcontainers `ImageFromDockerfile`), so `mvn verify` does not compile the service a second time inside Docker.
