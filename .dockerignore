@@ -1,0 +1,9 @@
+**/target/
+**/node_modules/
+corpus/files/
+results/
+.git/
+.idea/
+.vscode/
+*.env
+.env
