@@ -29,3 +29,23 @@ jobs:
           python3 scripts/lint-gitlab-ci.py
       - name: Compile the Azure template (the runner has the Azure CLI)
         run: az bicep build --file deploy/azure/main.bicep --stdout > /dev/null
+
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Check formatting
+        run: npx prettier --check "src/**/*.{ts,css,html}"
+      - name: Component tests (Vitest, jsdom)
+        run: npx ng test --watch=false
+      - run: npx ng build
