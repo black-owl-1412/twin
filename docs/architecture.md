@@ -78,7 +78,7 @@ twin/
 | | BIC: `^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$` | `RC01` |
 | | Currency in allowlist (EUR, USD, GBP, CHF, JPY) | `AM03` |
 | | Amount > 0, scale ≤ currency's minor units, ≤ max amount | `AM12` |
-| | Execution date: not past, business day, < 1 year ahead | `DT01` |
+| | Execution date: not past, business day, ≤ 1 year ahead | `DT01` |
 | 5. Cut-off | Received after 16:00 **Europe/Paris** on the execution date → next business day | (accepted, date reported) |
 | 6. Fees | Rules from `application.yml`, rounded `HALF_EVEN` to minor units | n/a |
 | 7. Report | Group status: ACCP (all accepted), RJCT (none), PART (mixed) | n/a |
@@ -102,6 +102,8 @@ Decisions:
 
   Changing a fee is a typical ticket, so it should be a config change you can review, not code.
 - **Postgres + Flyway, for one table** (`processed_message(msg_id PK, received_at)`). Duplicate-file rejection is a real banking rule, and it needs state that survives restarts. Flyway makes the schema versioned and reviewable.
+- **The duplicate check is one statement** (`INSERT ... ON CONFLICT DO NOTHING`, then "was a row inserted?"). A SELECT followed by an INSERT would let two simultaneous copies of a file both pass. Every MsgId received is recorded, even when the file is then rejected, so a corrected file needs a new MsgId.
+- **A group rejection (AM05, AM18, AM10) stops processing:** no transfer is checked and the report has no transaction details.
 - **A plain layered structure:** `api` (controller, error handling), `xml` (pain.001 reader and pain.002 writer, the only code that knows the XML shape), `domain` (flat records + rules), `store` (repository). Four packages are enough. No hexagonal or ports-and-adapters layer, because there is a single adapter of each kind.
 - **XML records mirror the file; domain records are flat.** The rules read `transfer.creditorIban()`, not `tx.creditorAccount().id().iban()`, so they stay short and independent of the XML nesting.
 

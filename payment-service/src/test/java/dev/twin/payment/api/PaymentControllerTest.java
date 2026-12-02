@@ -4,12 +4,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dev.twin.payment.domain.PaymentProcessor;
 import dev.twin.payment.xml.Pain001Parser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PaymentController.class)
@@ -18,6 +20,9 @@ class PaymentControllerTest {
 
     @Autowired
     MockMvc mockMvc;
+
+    @MockitoBean
+    PaymentProcessor processor;
 
     @Test
     void malformedXmlIsABadRequest() throws Exception {
