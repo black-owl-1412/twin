@@ -1,0 +1,23 @@
+# Java / Maven
+target/
+*.class
+*.log
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Local config and secrets
+.env
+*.env.local
+
+# Generated output (benchmark summaries in results/*.json are committed)
+results/runs/
+corpus/files/

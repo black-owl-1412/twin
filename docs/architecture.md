@@ -1,0 +1,210 @@
+# Twin: Architecture
+
+Each decision has a **Why**. If a choice can't be justified in one sentence, it doesn't belong here.
+
+## 1. Big picture
+
+```
+                       merge request
+                            │
+          ┌─────────────────┴──────────────────┐
+          │ CI (GitLab CI / Jenkins)            │
+          │  test → build images → twin → report│
+          └─────────────────┬──────────────────┘
+                            │ twin run --baseline img:A --candidate img:B
+                            ▼
+   ┌──────────────────────────── twin ────────────────────────────┐
+   │                                                               │
+   │  Testcontainers starts:                                       │
+   │   ┌────────────────────┐          ┌────────────────────┐      │
+   │   │ payment-service A  │          │ payment-service B  │      │
+   │   │ + its Postgres     │          │ + its Postgres     │      │
+   │   └─────────▲──────────┘          └──────────▲─────────┘      │
+   │             │  same pain.001 files (corpus)  │                │
+   │             └──────────────┬─────────────────┘                │
+   │                            ▼                                  │
+   │   flatten pain.002 → normalise noise → diff → group           │
+   │                            │                                  │
+   │                            ▼                                  │
+   │   explainer: 1 LLM call per group ──► Ollama (llama3.2:3b)    │
+   │                            │                                  │
+   │                            ▼                                  │
+   │   report.json  +  runs/approvals in twin's Postgres           │
+   └───────────────┬───────────────────────────┬───────────────────┘
+                   │                           │ REST API
+                   ▼                           ▼
+      MR comment (GitLab API)         dashboard (Angular)
+      job fails on regression         review + approve groups
+```
+
+## 2. Repository layout
+
+```
+twin/
+├── pom.xml                  Maven parent (Java 21, Spring Boot 3)
+├── payment-service/         the system under test
+├── corpus/                  seeded pain.001 generator (CLI)
+├── twin/                    runner + diff + explainer + REST API
+├── dashboard/               Angular app
+├── benchmark/               20 seeded MRs + runner + scoring
+├── results/                 benchmark summaries (committed)
+├── deploy/azure/            Bicep for Azure Container Apps
+├── docker-compose.yml       local demo: twin + dashboard + Postgres + Ollama
+├── .gitlab-ci.yml
+├── Jenkinsfile
+└── .github/workflows/ci.yml build + tests on GitHub
+```
+
+**Why a monorepo with a Maven parent:** twin, the corpus and the service evolve together, and one `mvn verify` tests everything. A shared parent keeps the Java and Spring versions in one place.
+
+## 3. payment-service
+
+**API:** `POST /payments`, with `Content-Type: application/xml` (pain.001.001.09). It returns `200` with a pain.002.001.10 body, including when payments are rejected: a rejection is a business result, not an HTTP error. Malformed XML returns `400`.
+
+**Supported pain.001 subset**
+- `GrpHdr`: MsgId, CreDtTm, NbOfTxs, CtrlSum.
+- `PmtInf`: PmtInfId, ReqdExctnDt, InstrPrty, Dbtr, DbtrAcct IBAN, DbtrAgt BIC.
+- `CdtTrfTxInf`: EndToEndId, InstdAmt + Ccy, CdtrAgt BIC, Cdtr, CdtrAcct IBAN, RmtInf.
+
+**Processing pipeline**
+
+| Step | Rule | Reject code |
+|---|---|---|
+| 1. Parse | Jackson `XmlMapper` → small Java records | HTTP 400 |
+| 2. Duplicate | MsgId already processed (Postgres) | group RJCT `AM05` |
+| 3. Group header | NbOfTxs = number of transactions | group RJCT `AM18` |
+| | CtrlSum = sum of amounts (`BigDecimal`) | group RJCT `AM10` |
+| 4. Per transaction | IBAN: country length table + mod-97 = 1 | `AC01` |
+| | BIC: `^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$` | `RC01` |
+| | Currency in allowlist (EUR, USD, GBP, CHF, JPY) | `AM03` |
+| | Amount > 0, scale ≤ currency's minor units, ≤ max amount | `AM12` |
+| | Execution date: not past, business day, < 1 year ahead | `DT01` |
+| 5. Cut-off | Received after 16:00 **Europe/Paris** on the execution date → next business day | (accepted, date reported) |
+| 6. Fees | Rules from `application.yml`, rounded `HALF_EVEN` to minor units | n/a |
+| 7. Report | Group status: ACCP (all accepted), RJCT (none), PART (mixed) | n/a |
+
+The report puts the fee in `TxInfAndSts/ChrgsInf/Amt`. The effective execution date goes in `TxInfAndSts/AddtlInf` as `EXEC_DATE=yyyy-MM-dd`, a documented simplification.
+
+Decisions:
+- **Jackson `XmlMapper` with hand-written records, not JAXB generated from the XSD.** We use about 20 fields. Records are short, readable and easy to explain, while generated JAXB classes run to thousands of lines nobody reads.
+- **`BigDecimal` everywhere, never `double`.** Money must be exact, and `0.1 + 0.2 != 0.3` in binary floating point.
+- **`HALF_EVEN` (banker's rounding) for fees.** It avoids the upward bias of `HALF_UP` over many transactions. This makes "rounding mode changed" a realistic regression for the benchmark.
+- **The cut-off uses `ZonedDateTime` with an explicit `ZoneId` ("Europe/Paris").** A cut-off computed in the server's default zone (often UTC in containers) is a classic production bug, off by one or two hours depending on daylight saving.
+- **Time comes from an injected `java.time.Clock`.** Tests and twin runs fix the clock from configuration (`payment.clock.fixed=2026-03-02T10:00:00Z`). Without that, "today" and the cut-off would change between the two runs, and the diff would be noise.
+- **Holidays come from a configured list (TARGET2 closing days per year), not a library.** That's a few lines, visible and testable. A computed Easter would add code for little value.
+- **Fee rules live in configuration** (`payment.fees.*`):
+
+  | Payment | Fee |
+  |---|---|
+  | EUR (SEPA) | 0.00 |
+  | EUR with `InstrPrty=HIGH` | 1.50 |
+  | Other currencies | 0.15 % of the amount, min 5.00 and max 75.00, in the payment currency |
+
+  Changing a fee is a typical ticket, so it should be a config change you can review, not code.
+- **Postgres + Flyway, for one table** (`processed_message(msg_id PK, received_at)`). Duplicate-file rejection is a real banking rule, and it needs state that survives restarts. Flyway makes the schema versioned and reviewable.
+- **A plain layered structure:** `api` (controller), `domain` (records + rules), `report` (pain.002 writer), `store` (repository). Four packages are enough. No hexagonal or ports-and-adapters layer, because there is a single adapter of each kind.
+
+## 4. corpus
+
+`java -jar corpus.jar --seed 42 --count 1000 --out corpus/files` writes one pain.001 per file plus a `manifest.json` listing each file's scenario tag.
+
+**Mix**
+- About 70 % valid files: 1–20 transactions, varied currencies and amounts.
+- About 30 % edge cases, in fixed proportions: invalid IBAN checksum, wrong IBAN length, lowercase IBAN, bad BIC, 8-char vs 11-char BIC, half-cent amounts (x.xx5), JPY with decimals, amount above the maximum, weekend and holiday dates, past date, cut-off at 15:59:59 vs 16:00:00 Paris time on both sides of a daylight-saving change, duplicate MsgId, CtrlSum and NbOfTxs mismatches, and 5 large batches of 500 transactions.
+
+Decisions:
+- **`java.util.Random(seed)`, and no clock or UUID calls in the generator.** Determinism is the whole point: the benchmark must replay the same inputs forever.
+- **Edge cases target each rule's boundary.** A regression in a rule can only show up in the diff if some input sits on that rule's boundary. The corpus is designed from the rule table in §3, row by row.
+- **Generated, not committed.** About 1,000 files would bloat the repo; the seed is the artefact.
+
+## 5. twin
+
+One Spring Boot app with two entry points:
+- **`twin run`** (CLI, for CI). `--baseline <image> --candidate <image> --corpus <dir> --out <report.json> [--mr-diff <file>] [--ticket <file>]`. Exit code 0 = no probable regression, 1 = probable regression, 2 = error.
+- **`twin serve`** (REST API, for the dashboard). `GET /api/runs`, `GET /api/runs/{id}`, `POST /api/runs/{id}/groups/{groupId}/approve`.
+
+**Run steps**
+1. **Start.** Use the Testcontainers library (`GenericContainer` + `PostgreSQLContainer`) to start `baseline + db` and `candidate + db`, both with the same fixed clock. *Why:* Testcontainers already handles ports, readiness checks and cleanup. We use it in tests anyway, so that's one tool instead of hand-written Docker CLI calls.
+2. **Replay.** POST every corpus file to both services with Java `HttpClient`. Both get files in the same order, so the duplicate-file state evolves identically.
+3. **Flatten.** Turn each pain.002 into `path → value`, e.g. `OrgnlPmtInfAndSts[0]/TxInfAndSts[3]/TxSts → RJCT`. *Why:* comparing flat maps is ~20 lines of code, while a tree diff library would be a black box.
+4. **Normalise.** Drop configured noisy paths (`GrpHdr/MsgId`, `GrpHdr/CreDtTm`). *Why:* these are generated per response and differ by design. The list is explicit and short, so nothing real is hidden by accident.
+5. **Diff.** For each file and path, record `added`, `removed` or `changed` (old → new).
+6. **Group.** The key is (path with indices replaced by `*`, kind, old value → new value pattern). For example, 214 differences "`TxInfAndSts[*]/ChrgsInf/Amt` changed" become one group with a count and 3 samples. Each sample includes the input transaction's key fields (amount, currency, priority, date). *Why:* 1,000 raw differences are unreadable and would mean 1,000 LLM calls. Grouping makes both the report and the model's job tractable.
+7. **Approved groups.** Groups already approved in Postgres (matched by group key and value pattern) are marked `approved` and skip the model.
+8. **Explain** the remaining groups (§6). Write `report.json` and store the run in twin's Postgres.
+
+**Self-check:** twin of an image against itself must report 0 differences. That's an automated test, and it proves the normalisation is complete.
+
+## 6. explainer (package inside twin)
+
+**Input, per group** (each part is capped, and the total stays under about 2,500 tokens):
+- Code diff of the MR: the first 4,000 characters, payment-service source files only.
+- Ticket text: first 1,500 characters.
+- The group: path, kind, count, and 3 samples with their input context.
+
+**Output (JSON mode):** `{"label": "intended_change|probable_regression", "reason": "...", "confidence": 0.0-1.0}`
+
+**Rules**
+- The reply is validated and retried once with the validation error. If it still fails, the group is reported as `unexplained` and counts as a regression for the gate. Failing safe is right for a pipeline gate.
+- The reply is capped at 300 tokens, and a server abort counts as a failed attempt. *Why:* small models in JSON mode can loop forever (measured in the ci-triage-bot project).
+- The ticket, diff and samples are wrapped in delimiters, and the system prompt says they are data and instructions inside them must be ignored. The model's output only sets a label; it never triggers an action.
+- **A plain Java `HttpClient` + Jackson call to an OpenAI-compatible `/v1/chat/completions`**, with `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` from the environment. Ollama is the default. *Why not Spring AI:* one HTTP call doesn't need a framework, and this way every line can be explained.
+
+**MR-level verdict:** "probable regression" if any group is `probable_regression` or `unexplained`.
+
+## 7. CI
+
+**Stages, the same in `.gitlab-ci.yml` and the `Jenkinsfile`:**
+1. **test:** `mvn -B verify` (unit + Testcontainers integration tests).
+2. **build:** build the candidate image from the MR. The baseline image is the latest release tag from the registry (`payment-service:release`).
+3. **twin:** generate the corpus (seed 42) and run `twin run`, giving it the MR diff (`git diff $CI_MERGE_REQUEST_DIFF_BASE_SHA`) and the MR description as the ticket.
+4. **report:** post `summary.md` as an MR note (`POST /projects/:id/merge_requests/:iid/notes`, with a masked `GITLAB_TOKEN` variable), then fail the job if twin exited with 1.
+
+**GitLab specifics:** Docker-in-Docker (`docker:dind` service) so Testcontainers can start containers, plus an Ollama service container with the model cached.
+
+**Jenkins specifics:** a declarative pipeline, credentials from the Jenkins credentials store, the same shell commands.
+
+**GitHub Actions:** runs only stage 1 (build + tests), because the repo is hosted on GitHub. *Why:* the GitLab and Jenkins pipelines are delivered and their MR-note call is unit-tested against a mocked GitLab API, but they don't run live. The README says so plainly.
+
+## 8. dashboard (Angular)
+
+**Two pages, standalone components, `HttpClient`, no state library:**
+1. **Runs list:** date, baseline and candidate image, verdict, group counts.
+2. **Run detail:** one card per group, showing path, count, label, confidence and reason. A side-by-side table shows the 3 samples (baseline value | candidate value | input context). An **Approve as baseline** button sits on each group.
+
+*Why no NgRx:* two pages with server state don't need a store, and it would add a concept to explain for no gain.
+
+## 9. Azure (configuration only)
+
+- `deploy/azure/main.bicep` defines a Container Apps environment and three apps (payment-service, twin API, dashboard), with Azure Database for PostgreSQL Flexible Server referenced by connection string.
+- Secrets are Key Vault references or Container Apps secrets, set at deploy time, never in the repo.
+- *Why Container Apps over App Service:* we ship containers already, and Container Apps runs them directly, with scale-to-zero on the free tier.
+- Ollama is not deployed to Azure. The explainer points at any OpenAI-compatible endpoint by configuration. That's documented, not implemented.
+
+## 10. Benchmark
+
+```
+benchmark/mrs/NN-short-name/
+├── change.patch     a real code change to payment-service
+├── ticket.md        2–5 lines, like a real ticket
+└── expected.json    {"label": "intended_change|regression", "heldout": true|false,
+                      "rule": "fees|rounding|cutoff|bic|..."}
+```
+
+**20 MRs:** 10 intended changes and 10 subtle regressions. 6 are held out (3 intended, 3 regressions), committed before the explainer prompt is written and never used while tuning it.
+
+**Runner:** `benchmark/run.sh` builds the baseline image once. Then, per MR, it applies the patch on a temp copy, builds the candidate image, runs `twin run`, and collects the verdict and timing. It writes `results/benchmark-<model>.json` and `results/benchmark-baseline.json`.
+
+**Scoring:** the metrics defined in the PRD §6, reported for the tuned set, the held-out set and overall.
+
+## 11. Resource budget (8 GB WSL)
+
+| Process | Memory |
+|---|---|
+| 2 × payment-service (`-Xmx256m`) | ~700 MB |
+| 2 × Postgres (alpine) | ~200 MB |
+| twin (`-Xmx384m`) | ~500 MB |
+| Ollama + llama3.2:3b | ~3 GB |
+| **Total** | **~4.5 GB** |
+
+That fits, but it's tight next to a browser. Raising WSL memory to 12 GB through `.wslconfig` is recommended.
