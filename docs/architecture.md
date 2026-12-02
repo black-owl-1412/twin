@@ -208,7 +208,7 @@ One Spring Boot app with two entry points:
 
 ## 9. Azure (configuration only)
 
-- `deploy/azure/main.bicep` defines a Container Apps environment and three apps (payment-service, twin API, dashboard), with Azure Database for PostgreSQL Flexible Server referenced by connection string.
+- `deploy/azure/main.bicep` defines a Container Apps environment and two apps: payment-service (internal) and the dashboard (`twin serve`, which serves both the API and the built Angular app, IP-restricted), with Azure Database for PostgreSQL Flexible Server referenced by connection string and an Azure Files share for runs and approvals. It is compiled with `az bicep build` in GitHub Actions; it is not deployed. Steps and secrets: `deploy/azure/README.md`.
 - Secrets are Key Vault references or Container Apps secrets, set at deploy time, never in the repo.
 - *Why Container Apps over App Service:* we ship containers already, and Container Apps runs them directly, with scale-to-zero on the free tier.
 - Ollama is not deployed to Azure. The explainer points at any OpenAI-compatible endpoint by configuration. That's documented, not implemented.

@@ -27,3 +27,5 @@ jobs:
         run: |
           pip install --quiet pyyaml jsonschema
           python3 scripts/lint-gitlab-ci.py
+      - name: Compile the Azure template (the runner has the Azure CLI)
+        run: az bicep build --file deploy/azure/main.bicep --stdout > /dev/null
