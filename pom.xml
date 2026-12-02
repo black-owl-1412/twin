@@ -21,6 +21,7 @@
 
   <modules>
     <module>payment-service</module>
+    <module>corpus</module>
   </modules>
 
   <properties>

@@ -58,7 +58,7 @@ Writer for the group status (ACCP / RJCT / PART), per-transaction status and rea
 ## E2: corpus (FR2, NFR1) · §4
 
 **S2.1 Generator**
-CLI `--seed --count --out`. Valid files plus every edge-case family in §4, and a `manifest.json`.
+CLI `--seed --count --out`. Valid files plus every edge-case family in §4, and a `manifest.json` with each file's receipt time.
 - AC: two runs with seed 42 produce identical files (checked by hash). Different seeds give different files.
 - AC: the manifest lists every edge-case family at least 5 times.
 - AC: every generated file parses with the S1.2 parser.
