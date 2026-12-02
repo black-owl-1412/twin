@@ -83,7 +83,9 @@ twin/
 | 6. Fees | Rules from `application.yml`, rounded `HALF_EVEN` to minor units | n/a |
 | 7. Report | Group status: ACCP (all accepted), RJCT (none), PART (mixed) | n/a |
 
-The report puts the fee in `TxInfAndSts/ChrgsInf/Amt`. The effective execution date goes in `TxInfAndSts/AddtlInf` as `EXEC_DATE=yyyy-MM-dd`, a documented simplification.
+The report puts the fee in `TxInfAndSts/ChrgsInf/Amt`. The effective execution date goes in `TxInfAndSts/StsRsnInf/AddtlInf` as `EXEC_DATE=yyyy-MM-dd`; a rejected transaction has its reason code in `StsRsnInf/Rsn/Cd` instead. One documented simplification: `ChrgsInf` leaves out the charging agent that the full schema requires.
+
+- **The report is written with StAX (`XMLStreamWriter`), not by serialising records.** The code lists elements in the order they appear in the file, so it reads like the XML, and the same result always gives the same bytes. Only the report's own `MsgId` is random; `CreDtTm` comes from the clock.
 
 Decisions:
 - **Jackson `XmlMapper` with hand-written records, not JAXB generated from the XSD.** We use about 20 fields. Records are short, readable and easy to explain, while generated JAXB classes run to thousands of lines nobody reads.

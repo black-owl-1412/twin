@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dev.twin.payment.domain.PaymentProcessor;
 import dev.twin.payment.xml.Pain001Parser;
+import dev.twin.payment.xml.Pain002Writer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -23,6 +24,9 @@ class PaymentControllerTest {
 
     @MockitoBean
     PaymentProcessor processor;
+
+    @MockitoBean
+    Pain002Writer writer;
 
     @Test
     void malformedXmlIsABadRequest() throws Exception {

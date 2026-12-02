@@ -51,7 +51,7 @@ Flyway migration `V1__processed_message.sql`. NbOfTxs (`AM18`) and CtrlSum (`AM1
 - Tests: an integration test with a `PostgreSQLContainer` (Testcontainers) that posts the same file twice.
 
 **S1.8 pain.002 report**
-Writer for the group status (ACCP / RJCT / PART), per-transaction status and reason, fees in `ChrgsInf/Amt`, and `EXEC_DATE=` in `AddtlInf`.
+Writer for the group status (ACCP / RJCT / PART), per-transaction status and reason, fees in `ChrgsInf/Amt`, and `EXEC_DATE=` in `StsRsnInf/AddtlInf`.
 - AC: an end-to-end integration test posts a mixed file and checks the pain.002 values with XPath.
 - AC: with a fixed clock, posting the same file to a fresh database twice gives byte-identical output, apart from MsgId and CreDtTm.
 
