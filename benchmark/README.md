@@ -34,3 +34,30 @@ MRs 07–20 are the **tuning set** (7 intended changes, 7 regressions): the prom
 | 20 | "clarify the maximum check" that makes the maximum exclusive | regression | amount |
 
 MR 17 is expected to be **missed by the diff**: the corpus always writes CtrlSum with the same scale as the amounts, so `equals` and `compareTo` agree on every corpus file. It is kept to show what the corpus does not cover.
+
+## Running it
+
+```
+benchmark/run.sh replay            # build the images and replay every MR once (about 1.5 min per MR), no model
+benchmark/run.sh explain 07 08 ... # label saved replays with $LLM_MODEL (default llama3.2:3b)
+benchmark/run.sh score             # results/benchmark-<model>.json and results/benchmark-baseline.json
+```
+
+`twin explain` labels a saved replay again without replaying, so tuning the prompt does not mean rebuilding
+images. Only `change.patch` and `ticket.md` are given to twin; `expected.json` is read by `score.py` alone, and a
+unit test checks that no `expected.json` content can reach a prompt.
+
+## Tuning protocol
+
+Written down before the third tuning run was scored, so it cannot be bent to fit the results:
+
+1. Prompts are tuned on MRs 07–20 only. Each version is committed before it is run, and its scores are kept
+   in `results/tuning/`.
+2. At most three versions (v1–v3). Then the version with the most correct tuning MRs (ties: fewer false
+   alarms) is run **once** on the held-out MRs 01–06.
+3. The held-out result is reported as it comes out, next to the no-LLM baseline, even if it is worse.
+
+Replays (the differences, with no model and no labels) of all 20 MRs were looked at. The first held-out
+replays (02, 03) are where the "one change shows up as 5 to 9 groups" problem was first noticed; the
+clustering fix (one model call per change) was then checked and documented on the tuning MRs (08, 10, 16,
+18, 19, 20) and changed no labels. No held-out MR was labelled by any prompt before the final run.
