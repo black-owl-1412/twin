@@ -1,22 +1,29 @@
-name: CI
+# The repository is hosted on GitHub, so this is the pipeline that runs: build, unit and Testcontainers
+# integration tests, and the GitLab CI file lint. The full twin flow is in .gitlab-ci.yml and Jenkinsfile.
+name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
-
-      # Unit tests, Testcontainers integration tests (Docker is available on GitHub runners) and lint.
-      - name: Build and test
+      - name: Build and test (Docker is available on the runner for Testcontainers)
         run: ./mvnw -B verify
+      - name: Lint .gitlab-ci.yml against GitLab's schema
+        run: |
+          pip install --quiet pyyaml jsonschema
+          python3 scripts/lint-gitlab-ci.py

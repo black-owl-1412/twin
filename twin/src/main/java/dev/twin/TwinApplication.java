@@ -1,5 +1,6 @@
 package dev.twin;
 
+import dev.twin.ci.GitLabNote;
 import dev.twin.diff.DiffGroup;
 import dev.twin.explain.Explainer;
 import dev.twin.explain.LlmClient;
@@ -22,13 +23,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Two commands:
+ * Three commands:
  *
  * <pre>
  * twin run --baseline IMAGE --candidate IMAGE --corpus DIR --out report.json
  *          [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
  * twin explain --report report.json --out labelled.json
  *          [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
+ * twin note --summary summary.md     (in a GitLab merge request pipeline)
  * </pre>
  *
  * <p>{@code run} replays the corpus and labels the difference groups. {@code explain} labels the groups of an
@@ -50,12 +52,13 @@ public final class TwinApplication {
 
     public static void main(String[] args) {
         if (args.length == 0) {
-            System.exit(usage("expected a command: run or explain"));
+            System.exit(usage("expected a command: run, explain or note"));
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
         int code = switch (args[0]) {
             case "run" -> run(options(rest), System.getenv());
             case "explain" -> explain(options(rest), System.getenv());
+            case "note" -> note(options(rest), System.getenv());
             default -> usage("unknown command " + args[0]);
         };
         System.exit(code);
@@ -100,6 +103,21 @@ public final class TwinApplication {
             return labelAndWrite(earlier, groups, options, env);
         } catch (Exception e) {
             System.err.println("twin failed: " + e);
+            return 2;
+        }
+    }
+
+    /** Posts summary.md on the merge request (GitLab CI). Exit 0 when posted, 2 otherwise. */
+    static int note(Map<String, String> options, Map<String, String> env) {
+        if (missing(options, "--summary")) {
+            return 2;
+        }
+        try {
+            GitLabNote.fromEnvironment(env).post(Files.readString(Path.of(options.get("--summary"))));
+            System.out.println("posted the summary on merge request !" + env.get("CI_MERGE_REQUEST_IID"));
+            return 0;
+        } catch (Exception e) {
+            System.err.println("twin failed: " + e.getMessage());
             return 2;
         }
     }
@@ -176,7 +194,8 @@ public final class TwinApplication {
                 usage: twin run --baseline IMAGE --candidate IMAGE --corpus DIR --out report.json
                                 [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
                        twin explain --report report.json --out labelled.json
-                                [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]""");
+                                [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
+                       twin note --summary summary.md""");
         return 2;
     }
 }

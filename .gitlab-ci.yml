@@ -1,0 +1,125 @@
+# Twin in GitLab CI: test -> build -> twin -> report.
+#
+# Needs one masked CI/CD variable: GITLAB_TOKEN, a project access token with the "api" scope, used only
+# to post the merge request note. Everything else comes from GitLab's predefined variables.
+#
+# The baseline is the image of the last release ($CI_REGISTRY_IMAGE/payment-service:release), pushed by
+# the "release" job when a tag is created. Merge requests are compared against it.
+
+stages: [test, build, twin, report]
+
+variables:
+  # Docker-in-Docker: Testcontainers (in the tests and in twin) talks to the dind service.
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+  TESTCONTAINERS_HOST_OVERRIDE: docker
+  MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+  BASELINE_IMAGE: $CI_REGISTRY_IMAGE/payment-service:release
+  CANDIDATE_IMAGE: $CI_REGISTRY_IMAGE/payment-service:mr-$CI_MERGE_REQUEST_IID-$CI_COMMIT_SHORT_SHA
+  LLM_MODEL: llama3.2:3b
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+default:
+  services:
+    - name: docker:27-dind
+      alias: docker
+  cache:
+    key: maven
+    paths: [.m2/repository]
+
+# Stage 1: unit tests and the Testcontainers integration tests; keeps the jars for the twin stage.
+test:
+  stage: test
+  image: eclipse-temurin:21-jdk
+  script:
+    - ./mvnw -B verify
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - twin/target/twin.jar
+      - corpus/target/corpus.jar
+
+# Stage 2: the merge request's version of payment-service, pushed so twin can pull it.
+build:
+  stage: build
+  image: docker:27-cli
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -f payment-service/Dockerfile -t "$CANDIDATE_IMAGE" .
+    - docker push "$CANDIDATE_IMAGE"
+
+# On a tag: this version becomes the baseline for the next merge requests.
+release:
+  stage: build
+  image: docker:27-cli
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -f payment-service/Dockerfile -t "$BASELINE_IMAGE" .
+    - docker push "$BASELINE_IMAGE"
+
+# Stage 3: replay the corpus through both versions and label the differences with the local model.
+# The job itself never fails on a regression: it keeps twin's exit code for the report stage, so the
+# summary is posted first. Exit code 2 (twin itself broke) fails here.
+twin:
+  stage: twin
+  image: eclipse-temurin:21-jdk
+  needs: [test, build]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  services:
+    - name: docker:27-dind
+      alias: docker
+    - name: ollama/ollama:latest
+      alias: ollama
+  variables:
+    LLM_BASE_URL: http://ollama:11434/v1
+    OLLAMA_CONTEXT_LENGTH: "4096"
+  script:
+    # Testcontainers pulls both images from the project registry with these credentials.
+    - mkdir -p ~/.docker
+    - AUTH=$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 -w0)
+    - printf '{"auths":{"%s":{"auth":"%s"}}}' "$CI_REGISTRY" "$AUTH" > ~/.docker/config.json
+    # The model is pulled on each run (about 2 GB); a runner with a warm Ollama volume avoids it.
+    - curl -sf http://ollama:11434/api/pull -d "{\"model\":\"$LLM_MODEL\",\"stream\":false}" > /dev/null
+    # What the model may read: the code diff of this merge request and its title and description.
+    - git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - git diff "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD > mr.diff
+    - printf '%s\n\n%s\n' "$CI_MERGE_REQUEST_TITLE" "$CI_MERGE_REQUEST_DESCRIPTION" > ticket.md
+    - java -jar corpus/target/corpus.jar --seed 42 --count 1000 --out corpus/files
+    - set +e
+    - java -jar twin/target/twin.jar run --baseline "$BASELINE_IMAGE" --candidate "$CANDIDATE_IMAGE"
+        --corpus corpus/files --out results/report.json --mr-diff mr.diff --ticket ticket.md
+        --approvals twin-approvals.json
+    - echo $? > results/twin-exit-code
+    - set -e
+    - test "$(cat results/twin-exit-code)" != 2
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [results/]
+
+# Stage 4: post the summary on the merge request, then fail if twin found a probable regression.
+report:
+  stage: report
+  image: eclipse-temurin:21-jre
+  needs: [test, twin]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  services: []
+  cache: []
+  script:
+    - java -jar twin/target/twin.jar note --summary results/summary.md
+    - |
+      if [ "$(cat results/twin-exit-code)" = 1 ]; then
+        echo "Twin found a probable regression: see the merge request note and results/report.json."
+        exit 1
+      fi

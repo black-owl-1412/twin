@@ -183,6 +183,14 @@ One Spring Boot app with two entry points:
 3. **twin:** generate the corpus (seed 42) and run `twin run`, giving it the MR diff (`git diff $CI_MERGE_REQUEST_DIFF_BASE_SHA`) and the MR description as the ticket.
 4. **report:** post `summary.md` as an MR note (`POST /projects/:id/merge_requests/:iid/notes`, with a masked `GITLAB_TOKEN` variable), then fail the job if twin exited with 1.
 
+**How a regression fails the pipeline.** `twin run` exits 0 (no probable regression), 1 (a group is a probable regression or unexplained) or 2 (twin itself broke). The twin stage saves that code instead of failing straight away, so the report stage can post the summary first and *then* fail on 1. *Why:* a red pipeline with no comment would make the reviewer dig through logs. Exit code 2 fails the twin stage at once: no summary is better than a wrong one.
+
+**The MR note** is posted by `twin note --summary results/summary.md`, plain Java `HttpClient` with the token in the `PRIVATE-TOKEN` header. It is unit-tested against a fake GitLab API on a local port: URL, header, JSON body, and an error message that never contains the token.
+
+**What the model may read in CI:** the MR's code diff (`git diff $CI_MERGE_REQUEST_DIFF_BASE_SHA HEAD`) and its title and description as the ticket. Both are written by the MR author, so both are untrusted (§6).
+
+**Checking the pipelines without running them:** `scripts/lint-gitlab-ci.py` validates `.gitlab-ci.yml` against the JSON schema of GitLab's own pipeline editor, and GitHub Actions runs it on every push. There is no equivalent offline check for the `Jenkinsfile`: declarative syntax is validated by a Jenkins server (`jenkins-cli declarative-linter`), so it is reviewed by hand and the README says so.
+
 **GitLab specifics:** Docker-in-Docker (`docker:dind` service) so Testcontainers can start containers, plus an Ollama service container with the model cached.
 
 **Jenkins specifics:** a declarative pipeline, credentials from the Jenkins credentials store, the same shell commands.
