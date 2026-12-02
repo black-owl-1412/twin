@@ -52,7 +52,7 @@ class TwinRunIntegrationTest {
 
     @Test
     void anImageTwinnedWithItselfHasNoDifferences() throws IOException, InterruptedException {
-        Report report = new TwinRunner().run(Target.of(image), Target.of(image), corpus);
+        var report = new TwinRunner().run(Target.of(image), Target.of(image), corpus);
 
         assertThat(report.files()).isEqualTo(1000);
         // Proves the normalisation is complete: nothing but generated ids and timestamps varies between runs.
@@ -65,7 +65,7 @@ class TwinRunIntegrationTest {
         // USD fees go from 0.15 % to 0.20 %; nothing else changes.
         var candidate = new Target(image, List.of("--payment.fees.USD.rate=0.0020"));
 
-        Report report = new TwinRunner().run(Target.of(image), candidate, corpus);
+        var report = new TwinRunner().run(Target.of(image), candidate, corpus);
 
         assertThat(report.groups()).hasSize(1);
         DiffGroup fees = report.groups().getFirst();

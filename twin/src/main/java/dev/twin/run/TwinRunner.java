@@ -1,5 +1,6 @@
 package dev.twin.run;
 
+import dev.twin.diff.DiffGroup;
 import dev.twin.diff.Differ;
 import dev.twin.diff.Difference;
 import dev.twin.diff.Flattener;
@@ -13,8 +14,6 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,15 +38,15 @@ public final class TwinRunner {
         }
     }
 
-    private static final DateTimeFormatter RUN_ID =
-            DateTimeFormatter.ofPattern("'run-'yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
-
     private final HttpClient http = HttpClient.newHttpClient();
     private final Flattener reports = new Flattener();
     // Inputs are flattened without the ignore list, so the file's MsgId is available as context.
     private final Flattener inputs = new Flattener(Flattener.LIST_ELEMENTS, Set.of());
 
-    public Report run(Target baseline, Target candidate, Path corpus) throws IOException, InterruptedException {
+    /** What the replay found, before any labelling. */
+    public record Comparison(int files, int differences, List<DiffGroup> groups, double seconds) {}
+
+    public Comparison run(Target baseline, Target candidate, Path corpus) throws IOException, InterruptedException {
         long started = System.nanoTime();
         Manifest manifest = Manifest.read(corpus.resolve("manifest.json"));
         List<Difference> differences = new ArrayList<>();
@@ -74,14 +73,7 @@ public final class TwinRunner {
                 .collect(Collectors.toMap(Manifest.Entry::file, Function.identity(), (a, b) -> a));
         var groups = Grouper.group(differences, (file, path) -> context(corpus, byFile.get(file), path));
         double seconds = (System.nanoTime() - started) / 1e9;
-        return new Report(
-                RUN_ID.format(Instant.now()),
-                describe(baseline),
-                describe(candidate),
-                manifest.files().size(),
-                differences.size(),
-                Math.round(seconds * 10) / 10.0,
-                groups);
+        return new Comparison(manifest.files().size(), differences.size(), groups, Math.round(seconds * 10) / 10.0);
     }
 
     /**
@@ -110,9 +102,5 @@ public final class TwinRunner {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    private static String describe(Target target) {
-        return target.args().isEmpty() ? target.image() : target.image() + " " + String.join(" ", target.args());
     }
 }

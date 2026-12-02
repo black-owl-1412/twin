@@ -29,7 +29,7 @@ Each decision has a **Why**. If a choice can't be justified in one sentence, it 
    │   explainer: 1 LLM call per group ──► Ollama (llama3.2:3b)    │
    │                            │                                  │
    │                            ▼                                  │
-   │   report.json  +  runs/approvals in twin's Postgres           │
+   │   report.json + summary.md  ·  approvals in twin-approvals.json│
    └───────────────┬───────────────────────────┬───────────────────┘
                    │                           │ REST API
                    ▼                           ▼
@@ -151,8 +151,10 @@ One Spring Boot app with two entry points:
 4. **Normalise.** Drop configured noisy paths (`GrpHdr/MsgId`, `GrpHdr/CreDtTm`). *Why:* these are generated per response and differ by design. The list is explicit and short, so nothing real is hidden by accident.
 5. **Diff.** For each file and path, record `added`, `removed` or `changed` (old → new).
 6. **Group.** The key is (path with indices replaced by `*`, kind, old value → new value pattern). In the value pattern, numbers and dates are reduced to their shape plus a direction (`<number> → <number> (higher)`, `EXEC_DATE=<date> → EXEC_DATE=<date> (later)`); codes and other text stay as they are (`ACCP → RJCT`). So all fee increases share a group, but a fee *decrease* hiding behind an intended increase gets its own group. The group id is a hash of the key, so it is the same in every run and an approval carries over. For example, 214 differences "`TxInfAndSts[*]/ChrgsInf/Amt` changed" become one group with a count and 3 samples. Each sample includes the input transaction's key fields (amount, currency, priority, date). *Why:* 1,000 raw differences are unreadable and would mean 1,000 LLM calls. Grouping makes both the report and the model's job tractable.
-7. **Approved groups.** Groups already approved in Postgres (matched by group key and value pattern) are marked `approved` and skip the model.
-8. **Explain** the remaining groups (§6). Write `report.json` and store the run in twin's Postgres.
+7. **Approved groups.** Groups listed in `twin-approvals.json` (matched by their stable id) are marked `approved` and skip the model. *Why a file in the repository and not a database:* approving a difference as the new baseline is then a reviewed, versioned change like any other, and CI reads it with no database to run. The dashboard writes the same file.
+8. **Explain** the remaining groups (§6). Without `--mr-diff` and `--ticket` no model is asked and every group is a probable regression: that is the no-LLM baseline. Write `report.json` and `summary.md` (the MR comment). Runs are kept as files in `results/runs/`, which the dashboard lists.
+
+`summary.md` treats the model's reasons as untrusted text: table separators are escaped, HTML is neutralised, and `@` gets a zero-width space so the comment can never notify anyone.
 
 **Self-check:** twin of an image against itself must report 0 differences. That's an automated test, and it proves the normalisation is complete.
 
