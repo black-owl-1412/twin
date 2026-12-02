@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /** Writes the files and {@code manifest.json} to a directory, replacing an earlier corpus there. */
-final class CorpusWriter {
+public final class CorpusWriter {
 
     private CorpusWriter() {}
 
-    static void write(List<GeneratedFile> files, long seed, Path dir) throws IOException {
+    public static void write(List<GeneratedFile> files, long seed, Path dir) throws IOException {
         Files.createDirectories(dir);
         try (Stream<Path> old = Files.list(dir)) {
             for (Path path : old.toList()) {

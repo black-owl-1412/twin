@@ -1,0 +1,9 @@
+<configuration>
+  <!-- Quiet by default: twin prints its own progress. Testcontainers at INFO says what it starts. -->
+  <appender name="out" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder><pattern>%d{HH:mm:ss} %-5level %logger{20} - %msg%n</pattern></encoder>
+  </appender>
+  <logger name="org.testcontainers" level="INFO"/>
+  <logger name="tc" level="INFO"/>
+  <root level="WARN"><appender-ref ref="out"/></root>
+</configuration>
