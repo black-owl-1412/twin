@@ -42,7 +42,7 @@ Injected `Clock`, holiday list from configuration, `Europe/Paris` cut-off at 16:
 **S1.6 Fees**
 Rules from `payment.fees.*`, rounded `HALF_EVEN` to the currency's minor units.
 - AC: EUR normal = 0.00 and EUR `HIGH` = 1.50. Other currencies = 0.15 % with min 5.00 and max 75.00.
-- AC: half-cent results round to even (e.g. 12.345 → 12.34, 12.355 → 12.36).
+- AC: half-cent results round to even (e.g. 12.345 → 12.34, 12.375 → 12.38).
 - Tests: parameterised unit tests covering the min, max and rounding boundaries.
 
 **S1.7 Group checks and duplicate files (Postgres)**

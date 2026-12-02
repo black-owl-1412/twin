@@ -18,7 +18,18 @@ final class TestData {
             new BigDecimal("1000000.00"),
             LocalTime.of(16, 0),
             ZoneId.of("Europe/Paris"),
-            List.of(LocalDate.of(2026, 4, 3), LocalDate.of(2026, 4, 6), LocalDate.of(2026, 5, 1)));
+            List.of(LocalDate.of(2026, 4, 3), LocalDate.of(2026, 4, 6), LocalDate.of(2026, 5, 1)),
+            Map.of(
+                    "EUR", rule("0", "0.00", "0.00", "1.50"),
+                    "USD", rule("0.0015", "5.00", "75.00", "0"),
+                    "GBP", rule("0.0015", "5.00", "75.00", "0"),
+                    "CHF", rule("0.0015", "5.00", "75.00", "0"),
+                    "JPY", rule("0.0015", "700", "10000", "0")));
+
+    private static FeeCalculator.FeeRule rule(String rate, String min, String max, String urgent) {
+        return new FeeCalculator.FeeRule(
+                new BigDecimal(rate), new BigDecimal(min), new BigDecimal(max), new BigDecimal(urgent));
+    }
 
     private TestData() {}
 

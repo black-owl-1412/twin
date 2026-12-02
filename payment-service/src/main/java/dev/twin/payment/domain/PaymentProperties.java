@@ -17,6 +17,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param cutoffTime files received at or after this time execute on the next business day
  * @param cutoffZone the time zone of the cut-off; never the server's default zone
  * @param holidays days with no execution besides weekends (TARGET2 closing days)
+ * @param fees how each accepted currency is charged
  */
 @ConfigurationProperties("payment")
 public record PaymentProperties(
@@ -24,4 +25,5 @@ public record PaymentProperties(
         BigDecimal maxAmount,
         LocalTime cutoffTime,
         ZoneId cutoffZone,
-        List<LocalDate> holidays) {}
+        List<LocalDate> holidays,
+        Map<String, FeeCalculator.FeeRule> fees) {}
