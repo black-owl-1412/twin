@@ -1,0 +1,425 @@
+{
+  "approach": "llama3.2:3b",
+  "prompt": "5001d17",
+  "tuning": {
+    "mrs": 14,
+    "regressions": 7,
+    "detectedByDiff": 6,
+    "correct": 9,
+    "accuracy": 0.643,
+    "falseAlarms": 4,
+    "missedRegressions": 1,
+    "averageSecondsPerMr": 57.7
+  },
+  "heldout": {
+    "mrs": 6,
+    "regressions": 3,
+    "detectedByDiff": 3,
+    "correct": 5,
+    "accuracy": 0.833,
+    "falseAlarms": 1,
+    "missedRegressions": 0,
+    "averageSecondsPerMr": 94.3
+  },
+  "all": {
+    "mrs": 20,
+    "regressions": 10,
+    "detectedByDiff": 9,
+    "correct": 14,
+    "accuracy": 0.7,
+    "falseAlarms": 5,
+    "missedRegressions": 1,
+    "averageSecondsPerMr": 68.6
+  },
+  "mrs": [
+    {
+      "mr": "01-urgent-surcharge-2eur",
+      "truth": "intended_change",
+      "heldout": true,
+      "groups": 1,
+      "differences": 1511,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 1
+      },
+      "seconds": 94.0,
+      "explainSeconds": 60.6,
+      "reasons": [
+        "The change in the application.yml file increased the urgent surcharge for EUR transfers from 1.50 EUR to 2.00 EUR"
+      ]
+    },
+    {
+      "mr": "02-migration-closing-day",
+      "truth": "intended_change",
+      "heldout": true,
+      "groups": 8,
+      "differences": 2619,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "intended_change": 7,
+        "probable_regression": 1
+      },
+      "seconds": 156.2,
+      "explainSeconds": 123.3,
+      "reasons": [
+        "The ticket asks for a change in the payment status reports to reflect the core banking system migration on 14 April 2026. The observed change is that payments requested for this date are now rejected (DT01), and same-day payments received after the cut-off on 13 April are moved to 15 April.",
+        "The ticket asks for a change in the payment status reports to reflect the core banking system migration on 14 April 2026. The observed change is that payments requested for this date are now rejected (DT01), and same-day payments received after the cut-off on 13 April are moved to 15 April.",
+        "The ticket asks for a change in the payment status reports to reflect the core banking system migration on 14 April 2026. The observed change is that payments requested for this date are now rejected (DT01), and same-day payments received after the cut-off on 13 April are moved to 15 April.",
+        "The ticket asks for a change in the payment status reports to reflect the core banking system migration on 14 April 2026. The observed change is that payments requested for this date are now rejected (DT01), and same-day payments received after the cut-off on 13 April are moved to 15 April.",
+        "The ticket asks for a change in the payment status reports to reflect the core banking system migration on 14 April 2026. The observed change is that payments requested for this date are now rejected (DT01), and same-day payments received after the cut-off on 13 April are moved to 15 April.",
+        "The ticket asks for a change in the payment status reports to reflect the core banking system migration on 14 April 2026. The observed change is that payments requested for this date are now rejected (DT01), and same-day payments received after the cut-off on 13 April are moved to 15 April.",
+        "The ticket asks for a change in the payment status reports to reflect the core banking system migration on 14 April 2026. The observed change is that payments requested for this date are now rejected (DT01), and same-day payments received after the cut-off on 13 April are moved to 15 April.",
+        "The ticket asks for a specific behaviour change, but the change observed is the opposite: EXEC_DATE is changed to a later date, which means payments are not rejected on 14 April 2026."
+      ]
+    },
+    {
+      "mr": "03-six-month-horizon",
+      "truth": "intended_change",
+      "heldout": true,
+      "groups": 5,
+      "differences": 117,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 5
+      },
+      "seconds": 105.9,
+      "explainSeconds": 71.7,
+      "reasons": [
+        "The ticket asks to reject payment instructions with execution dates more than 6 months ahead. The observed change is that the execution date is now marked as Invalid execution date, and the transaction status is marked as Rejected.",
+        "The ticket asks to reject payment instructions with execution dates more than 6 months ahead. The observed change is that the execution date is now marked as Invalid execution date, and the transaction status is marked as Rejected.",
+        "The ticket asks to reject payment instructions with execution dates more than 6 months ahead. The observed change is that the execution date is now marked as Invalid execution date, and the transaction status is marked as Rejected.",
+        "The ticket asks to reject payment instructions with execution dates more than 6 months ahead. The observed change is that the execution date is now marked as Invalid execution date, and the transaction status is marked as Rejected.",
+        "The ticket asks to reject payment instructions with execution dates more than 6 months ahead. The observed change is that the execution date is now marked as Invalid execution date, and the transaction status is marked as Rejected."
+      ]
+    },
+    {
+      "mr": "04-lowercase-bic",
+      "truth": "regression",
+      "heldout": true,
+      "groups": 5,
+      "differences": 65,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 5
+      },
+      "seconds": 116.6,
+      "explainSeconds": 81.9,
+      "reasons": [
+        "The ticket asks for a change in the BIC validation, but the observed change is in the transaction status and reason codes, indicating that the BIC was accepted instead of rejected.",
+        "The ticket asks for a change in the BIC validation, but the observed change is in the transaction status and reason codes, indicating that the BIC was accepted instead of rejected.",
+        "The ticket asks for a change in the BIC validation, but the observed change is in the transaction status and reason codes, indicating that the BIC was accepted instead of rejected.",
+        "The ticket asks for a change in the BIC validation, but the observed change is in the transaction status and reason codes, indicating that the BIC was accepted instead of rejected.",
+        "The ticket asks for a change in the BIC validation, but the observed change is in the transaction status and reason codes, indicating that the BIC was accepted instead of rejected."
+      ]
+    },
+    {
+      "mr": "05-fee-single-expression",
+      "truth": "regression",
+      "heldout": true,
+      "groups": 1,
+      "differences": 1511,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 43.5,
+      "explainSeconds": 6.3,
+      "reasons": [
+        "The ticket asks for no behaviour change (to simplify the FeeCalculator by computing the fee in a single expression), but the status reports changed."
+      ]
+    },
+    {
+      "mr": "06-target2-2028",
+      "truth": "regression",
+      "heldout": true,
+      "groups": 12,
+      "differences": 681,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 12
+      },
+      "seconds": 49.4,
+      "explainSeconds": 6.6,
+      "reasons": [
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed.",
+        "The ticket asks for no behaviour change (to add the 2028 TARGET2 closing days to the holiday list), but the status reports changed."
+      ]
+    },
+    {
+      "mr": "07-fee-rate-020",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 2551,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 1
+      },
+      "seconds": 83.9,
+      "explainSeconds": 45.4,
+      "reasons": [
+        "The ticket asks for a higher fee rate for non-EUR transfers, but the observed change shows a higher fee amount, not a higher fee rate."
+      ]
+    },
+    {
+      "mr": "08-accept-sek",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 5,
+      "differences": 65,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 5
+      },
+      "seconds": 83.2,
+      "explainSeconds": 45.0,
+      "reasons": [
+        "The ticket asks for a specific behavior change, but the observed change is the opposite, and some additional fields are changed in a way that goes beyond the ticket's request.",
+        "The ticket asks for a specific behavior change, but the observed change is the opposite, and some additional fields are changed in a way that goes beyond the ticket's request.",
+        "The ticket asks for a specific behavior change, but the observed change is the opposite, and some additional fields are changed in a way that goes beyond the ticket's request.",
+        "The ticket asks for a specific behavior change, but the observed change is the opposite, and some additional fields are changed in a way that goes beyond the ticket's request.",
+        "The ticket asks for a specific behavior change, but the observed change is the opposite, and some additional fields are changed in a way that goes beyond the ticket's request."
+      ]
+    },
+    {
+      "mr": "09-cutoff-15h",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 216,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 99.3,
+      "explainSeconds": 63.6,
+      "reasons": [
+        "The change in the cutoff-time from 16:00 to 15:00 moves the cut-off earlier, but the observed change is that files received at or after 15:00 Paris time execute on the next business day, which is not the intended change."
+      ]
+    },
+    {
+      "mr": "10-max-amount-500k",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 5,
+      "differences": 300,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 5
+      },
+      "seconds": 66.1,
+      "explainSeconds": 29.2,
+      "reasons": [
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a more extensive change that affects multiple fields and transactions.",
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a more extensive change that affects multiple fields and transactions.",
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a more extensive change that affects multiple fields and transactions.",
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a more extensive change that affects multiple fields and transactions.",
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a more extensive change that affects multiple fields and transactions."
+      ]
+    },
+    {
+      "mr": "11-clearer-iban-message",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 27,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 46.9,
+      "explainSeconds": 9.1,
+      "reasons": [
+        "The ticket asks for no behaviour change (Change the AC01 description in status reports to \"Invalid IBAN (debtor or creditor account)\", while keeping the reason code AC01), but the status reports changed."
+      ]
+    },
+    {
+      "mr": "12-min-fee-3",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 803,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 42.2,
+      "explainSeconds": 6.9,
+      "reasons": [
+        "The ticket asks for no behaviour change (to lower the minimum non-EUR fee to 3.00), but the status reports changed."
+      ]
+    },
+    {
+      "mr": "13-chf-urgent-surcharge",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 255,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 1
+      },
+      "seconds": 68.9,
+      "explainSeconds": 34.3,
+      "reasons": [
+        "The ticket asks for a 5.00 CHF surcharge on top of the normal fee for urgent CHF transfers. The observed change adds a 5.00 CHF surcharge to the normal fee for urgent CHF transfers, which is the intended change."
+      ]
+    },
+    {
+      "mr": "14-rounding-constant",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 1,
+      "differences": 12,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 40.4,
+      "explainSeconds": 5.9,
+      "reasons": [
+        "The ticket asks for no behaviour change (to extract the rounding mode into a named constant in FeeCalculator), but the status reports changed."
+      ]
+    },
+    {
+      "mr": "15-cutoff-in-utc",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 1,
+      "differences": 765,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 62.2,
+      "explainSeconds": 26.6,
+      "reasons": [
+        "The ticket asks for EXEC_DATE to be in UTC, but the change in the code only affects the execution date, not the reason code for rejected transactions."
+      ]
+    },
+    {
+      "mr": "16-date-bounds-style",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 5,
+      "differences": 76,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 5
+      },
+      "seconds": 41.5,
+      "explainSeconds": 6.9,
+      "reasons": [
+        "The ticket asks for no behaviour change (to change the comparison style for both date bounds in the ExecutionDates service), but the status reports changed.",
+        "The ticket asks for no behaviour change (to change the comparison style for both date bounds in the ExecutionDates service), but the status reports changed.",
+        "The ticket asks for no behaviour change (to change the comparison style for both date bounds in the ExecutionDates service), but the status reports changed.",
+        "The ticket asks for no behaviour change (to change the comparison style for both date bounds in the ExecutionDates service), but the status reports changed.",
+        "The ticket asks for no behaviour change (to change the comparison style for both date bounds in the ExecutionDates service), but the status reports changed."
+      ]
+    },
+    {
+      "mr": "17-ctrlsum-equals",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 0,
+      "differences": 0,
+      "flagged": false,
+      "correct": false,
+      "labels": {},
+      "seconds": 37.4,
+      "explainSeconds": 0.0,
+      "reasons": []
+    },
+    {
+      "mr": "18-remove-iban-normalise",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 5,
+      "differences": 65,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 5
+      },
+      "seconds": 43.7,
+      "explainSeconds": 6.7,
+      "reasons": [
+        "The ticket asks for no behaviour change (Remove the extra call to Iban.isValid for normalising IBANs), but the status reports changed.",
+        "The ticket asks for no behaviour change (Remove the extra call to Iban.isValid for normalising IBANs), but the status reports changed.",
+        "The ticket asks for no behaviour change (Remove the extra call to Iban.isValid for normalising IBANs), but the status reports changed.",
+        "The ticket asks for no behaviour change (Remove the extra call to Iban.isValid for normalising IBANs), but the status reports changed.",
+        "The ticket asks for no behaviour change (Remove the extra call to Iban.isValid for normalising IBANs), but the status reports changed."
+      ]
+    },
+    {
+      "mr": "19-currency-table",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 8,
+      "differences": 510,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 8
+      },
+      "seconds": 45.2,
+      "explainSeconds": 6.9,
+      "reasons": [
+        "The ticket asks for no behaviour change (Review the decimal places of the accepted currencies against the ISO 4217 table and make the configuration consistent.), but the status reports changed.",
+        "The ticket asks for no behaviour change (Review the decimal places of the accepted currencies against the ISO 4217 table and make the configuration consistent.), but the status reports changed.",
+        "The ticket asks for no behaviour change (Review the decimal places of the accepted currencies against the ISO 4217 table and make the configuration consistent.), but the status reports changed.",
+        "The ticket asks for no behaviour change (Review the decimal places of the accepted currencies against the ISO 4217 table and make the configuration consistent.), but the status reports changed.",
+        "The ticket asks for no behaviour change (Review the decimal places of the accepted currencies against the ISO 4217 table and make the configuration consistent.), but the status reports changed.",
+        "The ticket asks for no behaviour change (Review the decimal places of the accepted currencies against the ISO 4217 table and make the configuration consistent.), but the status reports changed.",
+        "The ticket asks for no behaviour change (Review the decimal places of the accepted currencies against the ISO 4217 table and make the configuration consistent.), but the status reports changed.",
+        "The ticket asks for no behaviour change (Review the decimal places of the accepted currencies against the ISO 4217 table and make the configuration consistent.), but the status reports changed."
+      ]
+    },
+    {
+      "mr": "20-max-amount-check",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 4,
+      "differences": 52,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 4
+      },
+      "seconds": 46.3,
+      "explainSeconds": 6.1,
+      "reasons": [
+        "The ticket asks for no behaviour change (to rewrite the amount check in TransferValidator so each condition reads on its own line), but the status reports changed.",
+        "The ticket asks for no behaviour change (to rewrite the amount check in TransferValidator so each condition reads on its own line), but the status reports changed.",
+        "The ticket asks for no behaviour change (to rewrite the amount check in TransferValidator so each condition reads on its own line), but the status reports changed.",
+        "The ticket asks for no behaviour change (to rewrite the amount check in TransferValidator so each condition reads on its own line), but the status reports changed."
+      ]
+    }
+  ]
+}

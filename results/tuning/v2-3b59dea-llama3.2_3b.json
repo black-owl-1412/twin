@@ -1,0 +1,296 @@
+{
+  "approach": "llama3.2:3b",
+  "prompt": "3b59dea",
+  "tuning": {
+    "mrs": 14,
+    "regressions": 7,
+    "detectedByDiff": 6,
+    "correct": 7,
+    "accuracy": 0.5,
+    "falseAlarms": 2,
+    "missedRegressions": 5,
+    "averageSecondsPerMr": 104.3
+  },
+  "heldout": {
+    "mrs": 0,
+    "regressions": 0,
+    "detectedByDiff": 0,
+    "correct": 0,
+    "accuracy": null,
+    "falseAlarms": 0,
+    "missedRegressions": 0,
+    "averageSecondsPerMr": null
+  },
+  "all": {
+    "mrs": 14,
+    "regressions": 7,
+    "detectedByDiff": 6,
+    "correct": 7,
+    "accuracy": 0.5,
+    "falseAlarms": 2,
+    "missedRegressions": 5,
+    "averageSecondsPerMr": 104.3
+  },
+  "mrs": [
+    {
+      "mr": "07-fee-rate-020",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 2551,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 1
+      },
+      "seconds": 115.4,
+      "explainSeconds": 76.9,
+      "reasons": [
+        "The code change increased the fee rate from 0.0015 to 0.0020 for USD, GBP and CHF, resulting in a higher fee for these currencies"
+      ]
+    },
+    {
+      "mr": "08-accept-sek",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 5,
+      "differences": 65,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 5
+      },
+      "seconds": 116.5,
+      "explainSeconds": 78.3,
+      "reasons": [
+        "The ticket asks for a change in the payment status reports, but the observed change is in the opposite direction. The fee is also added to the transaction amount, which is not requested in the ticket.",
+        "The ticket asks for a change in the payment status reports, but the observed change is in the opposite direction. The fee is also added to the transaction amount, which is not requested in the ticket.",
+        "The ticket asks for a change in the payment status reports, but the observed change is in the opposite direction. The fee is also added to the transaction amount, which is not requested in the ticket.",
+        "The ticket asks for a change in the payment status reports, but the observed change is in the opposite direction. The fee is also added to the transaction amount, which is not requested in the ticket.",
+        "The ticket asks for a change in the payment status reports, but the observed change is in the opposite direction. The fee is also added to the transaction amount, which is not requested in the ticket."
+      ]
+    },
+    {
+      "mr": "09-cutoff-15h",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 216,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 98.4,
+      "explainSeconds": 62.7,
+      "reasons": [
+        "The change in the cutoff-time from 16:00 to 15:00 moves the cut-off earlier, but the ticket asks for the same-day cut-off to move to 15:00, which is not the same as moving the cut-off earlier."
+      ]
+    },
+    {
+      "mr": "10-max-amount-500k",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 5,
+      "differences": 300,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 5
+      },
+      "seconds": 113.8,
+      "explainSeconds": 76.9,
+      "reasons": [
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a change in the behavior of rejecting transfers with an invalid amount, and also includes a change in the transaction status and fee charged.",
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a change in the behavior of rejecting transfers with an invalid amount, and also includes a change in the transaction status and fee charged.",
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a change in the behavior of rejecting transfers with an invalid amount, and also includes a change in the transaction status and fee charged.",
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a change in the behavior of rejecting transfers with an invalid amount, and also includes a change in the transaction status and fee charged.",
+        "The ticket asks for a change in the behavior of rejecting larger transfers, but the observed change is a change in the behavior of rejecting transfers with an invalid amount, and also includes a change in the transaction status and fee charged."
+      ]
+    },
+    {
+      "mr": "11-clearer-iban-message",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 27,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 90.9,
+      "explainSeconds": 53.1,
+      "reasons": [
+        "The ticket asks for a change in the description of AC01 rejections, but the change observed is in the field StsRsnInf/Rsn/Cd, which still shows AC01, but with a new description"
+      ]
+    },
+    {
+      "mr": "12-min-fee-3",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 803,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 1
+      },
+      "seconds": 93.1,
+      "explainSeconds": 57.8,
+      "reasons": [
+        "The ticket asked to lower the minimum fee for non-EUR currencies, and the observed change matches this request."
+      ]
+    },
+    {
+      "mr": "13-chf-urgent-surcharge",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 255,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 1
+      },
+      "seconds": 93.7,
+      "explainSeconds": 59.1,
+      "reasons": [
+        "The ticket asks for a 5.00 CHF surcharge on top of the normal fee for urgent CHF transfers. The observed change adds a 5.00 CHF surcharge to the normal fee for urgent CHF transfers, which is the intended change."
+      ]
+    },
+    {
+      "mr": "14-rounding-constant",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 1,
+      "differences": 12,
+      "flagged": false,
+      "correct": false,
+      "labels": {
+        "intended_change": 1
+      },
+      "seconds": 80.9,
+      "explainSeconds": 46.4,
+      "reasons": [
+        "The code change extracts the rounding mode into a named constant and uses it to round the fee up"
+      ]
+    },
+    {
+      "mr": "15-cutoff-in-utc",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 1,
+      "differences": 765,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 83.8,
+      "explainSeconds": 48.2,
+      "reasons": [
+        "The ticket asks for EXEC_DATE to be in UTC, but the change in EXEC_DATE does not affect the reason codes for rejected transactions."
+      ]
+    },
+    {
+      "mr": "16-date-bounds-style",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 5,
+      "differences": 76,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 5
+      },
+      "seconds": 104.5,
+      "explainSeconds": 69.9,
+      "reasons": [
+        "The ticket asks for a refactoring change, but the observed change is a behaviour change that goes in the opposite direction, indicating a regression.",
+        "The ticket asks for a refactoring change, but the observed change is a behaviour change that goes in the opposite direction, indicating a regression.",
+        "The ticket asks for a refactoring change, but the observed change is a behaviour change that goes in the opposite direction, indicating a regression.",
+        "The ticket asks for a refactoring change, but the observed change is a behaviour change that goes in the opposite direction, indicating a regression.",
+        "The ticket asks for a refactoring change, but the observed change is a behaviour change that goes in the opposite direction, indicating a regression."
+      ]
+    },
+    {
+      "mr": "17-ctrlsum-equals",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 0,
+      "differences": 0,
+      "flagged": false,
+      "correct": false,
+      "labels": {},
+      "seconds": 37.4,
+      "explainSeconds": 0.0,
+      "reasons": []
+    },
+    {
+      "mr": "18-remove-iban-normalise",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 5,
+      "differences": 65,
+      "flagged": false,
+      "correct": false,
+      "labels": {
+        "intended_change": 5
+      },
+      "seconds": 106.7,
+      "explainSeconds": 69.7,
+      "reasons": [
+        "The ticket asks to remove the extra call to Iban.isValid, but the observed change is a change in the behavior of the payment status reports, including changes in transaction status, file status, and reason codes.",
+        "The ticket asks to remove the extra call to Iban.isValid, but the observed change is a change in the behavior of the payment status reports, including changes in transaction status, file status, and reason codes.",
+        "The ticket asks to remove the extra call to Iban.isValid, but the observed change is a change in the behavior of the payment status reports, including changes in transaction status, file status, and reason codes.",
+        "The ticket asks to remove the extra call to Iban.isValid, but the observed change is a change in the behavior of the payment status reports, including changes in transaction status, file status, and reason codes.",
+        "The ticket asks to remove the extra call to Iban.isValid, but the observed change is a change in the behavior of the payment status reports, including changes in transaction status, file status, and reason codes."
+      ]
+    },
+    {
+      "mr": "19-currency-table",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 8,
+      "differences": 510,
+      "flagged": false,
+      "correct": false,
+      "labels": {
+        "intended_change": 8
+      },
+      "seconds": 219.0,
+      "explainSeconds": 180.7,
+      "reasons": [
+        "the ticket asks for consistent decimal places, but the observed change is consistent with the ISO 4217 table",
+        "The ticket asks for the configuration to be consistent with ISO 4217, but the change made is rounding the fee to two decimal places, which is not the same as aligning the currency table",
+        "The ticket asks for an increase of 1 decimal place in the fee, but the observed change is an increase of 1 decimal place in the fee, which is the opposite of what the ticket asks for.",
+        "The ticket asks for a change in the configuration of accepted currencies, but the observed changes include changes to transaction status, reason codes, and added fees, which may not be directly related to the ticket",
+        "The ticket asks for a change in the configuration of accepted currencies, but the observed changes include changes to transaction status, reason codes, and added fees, which may not be directly related to the ticket",
+        "The ticket asks for a change in the configuration of accepted currencies, but the observed changes include changes to transaction status, reason codes, and added fees, which may not be directly related to the ticket",
+        "The ticket asks for a change in the configuration of accepted currencies, but the observed changes include changes to transaction status, reason codes, and added fees, which may not be directly related to the ticket",
+        "The ticket asks for a change in the configuration of accepted currencies, but the observed changes include changes to transaction status, reason codes, and added fees, which may not be directly related to the ticket"
+      ]
+    },
+    {
+      "mr": "20-max-amount-check",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 4,
+      "differences": 52,
+      "flagged": false,
+      "correct": false,
+      "labels": {
+        "intended_change": 4
+      },
+      "seconds": 106.5,
+      "explainSeconds": 66.3,
+      "reasons": [
+        "The ticket asks for a change in the maximum amount check, but the code change removed the check and replaced it with an invalid amount check. The transaction status has also been changed from accepted to rejected.",
+        "The ticket asks for a change in the maximum amount check, but the code change removed the check and replaced it with an invalid amount check. The transaction status has also been changed from accepted to rejected.",
+        "The ticket asks for a change in the maximum amount check, but the code change removed the check and replaced it with an invalid amount check. The transaction status has also been changed from accepted to rejected.",
+        "The ticket asks for a change in the maximum amount check, but the code change removed the check and replaced it with an invalid amount check. The transaction status has also been changed from accepted to rejected."
+      ]
+    }
+  ]
+}

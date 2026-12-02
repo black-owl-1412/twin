@@ -1,0 +1,297 @@
+{
+  "approach": "llama3.2:3b",
+  "prompt": "cf4a673",
+  "tuning": {
+    "mrs": 14,
+    "regressions": 7,
+    "detectedByDiff": 6,
+    "correct": 8,
+    "accuracy": 0.571,
+    "falseAlarms": 5,
+    "missedRegressions": 1,
+    "averageSecondsPerMr": 76.5
+  },
+  "heldout": {
+    "mrs": 0,
+    "regressions": 0,
+    "detectedByDiff": 0,
+    "correct": 0,
+    "accuracy": null,
+    "falseAlarms": 0,
+    "missedRegressions": 0,
+    "averageSecondsPerMr": null
+  },
+  "all": {
+    "mrs": 14,
+    "regressions": 7,
+    "detectedByDiff": 6,
+    "correct": 8,
+    "accuracy": 0.571,
+    "falseAlarms": 5,
+    "missedRegressions": 1,
+    "averageSecondsPerMr": 76.5
+  },
+  "mrs": [
+    {
+      "mr": "07-fee-rate-020",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 2551,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 92.1,
+      "explainSeconds": 53.6,
+      "reasons": [
+        "The change in the payment status reports is likely a side effect of the code change, as it only affects the calculation of the transfer fee in USD, GBP, and CHF, but does not explicitly mention the fee in the ISO 20022 pain.002 report."
+      ]
+    },
+    {
+      "mr": "08-accept-sek",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 5,
+      "differences": 65,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 5
+      },
+      "seconds": 80.8,
+      "explainSeconds": 42.6,
+      "reasons": [
+        "The change appears to be a side effect of the code change, rather than an intended behavior change.",
+        "The change appears to be a side effect of the code change, rather than an intended behavior change.",
+        "The change appears to be a side effect of the code change, rather than an intended behavior change.",
+        "The change appears to be a side effect of the code change, rather than an intended behavior change.",
+        "The change appears to be a side effect of the code change, rather than an intended behavior change."
+      ]
+    },
+    {
+      "mr": "09-cutoff-15h",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 216,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 64.5,
+      "explainSeconds": 28.8,
+      "reasons": [
+        "The change in EXEC_DATE is likely a side effect of the code change, as it does not align with the ticket's request to move the same-day cut-off to 15:00."
+      ]
+    },
+    {
+      "mr": "10-max-amount-500k",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 5,
+      "differences": 300,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 5
+      },
+      "seconds": 72.7,
+      "explainSeconds": 35.8,
+      "reasons": [
+        "The change in the payment status reports seems to be a side effect of the code change, rather than an intended behavior change.",
+        "The change in the payment status reports seems to be a side effect of the code change, rather than an intended behavior change.",
+        "The change in the payment status reports seems to be a side effect of the code change, rather than an intended behavior change.",
+        "The change in the payment status reports seems to be a side effect of the code change, rather than an intended behavior change.",
+        "The change in the payment status reports seems to be a side effect of the code change, rather than an intended behavior change."
+      ]
+    },
+    {
+      "mr": "11-clearer-iban-message",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 27,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 1
+      },
+      "seconds": 62.9,
+      "explainSeconds": 25.1,
+      "reasons": [
+        "The ticket explicitly asks for a change in the description of AC01 rejections to provide clearer text."
+      ]
+    },
+    {
+      "mr": "12-min-fee-3",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 803,
+      "flagged": false,
+      "correct": true,
+      "labels": {
+        "intended_change": 1
+      },
+      "seconds": 70.9,
+      "explainSeconds": 35.6,
+      "reasons": [
+        "The ticket explicitly asks to lower the minimum non-EUR fee to 3.00, which is the change observed in the payment status reports."
+      ]
+    },
+    {
+      "mr": "13-chf-urgent-surcharge",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 255,
+      "flagged": true,
+      "correct": false,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 67.3,
+      "explainSeconds": 32.7,
+      "reasons": [
+        "The change in the payment status reports is likely a side effect of the code change, as it adds a surcharge to CHF transfers, but the ticket only mentions adding a surcharge to urgent transfers in CHF, without specifying the amount."
+      ]
+    },
+    {
+      "mr": "14-rounding-constant",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 1,
+      "differences": 12,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 64.9,
+      "explainSeconds": 30.4,
+      "reasons": [
+        "The change in rounding mode does not affect the calculation of the fee amount, but rather only the precision of the result."
+      ]
+    },
+    {
+      "mr": "15-cutoff-in-utc",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 1,
+      "differences": 765,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 1
+      },
+      "seconds": 67.1,
+      "explainSeconds": 31.5,
+      "reasons": [
+        "The change in EXEC_DATE is likely a side effect of the ticket, which asks for handling timestamps in UTC, but the change is not directly related to the ticket."
+      ]
+    },
+    {
+      "mr": "16-date-bounds-style",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 5,
+      "differences": 76,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 5
+      },
+      "seconds": 85.3,
+      "explainSeconds": 50.7,
+      "reasons": [
+        "The change in the payment status reports does not match the ticket description, which only asks for a change in the comparison style for date bounds.",
+        "The change in the payment status reports does not match the ticket description, which only asks for a change in the comparison style for date bounds.",
+        "The change in the payment status reports does not match the ticket description, which only asks for a change in the comparison style for date bounds.",
+        "The change in the payment status reports does not match the ticket description, which only asks for a change in the comparison style for date bounds.",
+        "The change in the payment status reports does not match the ticket description, which only asks for a change in the comparison style for date bounds."
+      ]
+    },
+    {
+      "mr": "17-ctrlsum-equals",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 0,
+      "differences": 0,
+      "flagged": false,
+      "correct": false,
+      "labels": {},
+      "seconds": 37.4,
+      "explainSeconds": 0.0,
+      "reasons": []
+    },
+    {
+      "mr": "18-remove-iban-normalise",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 5,
+      "differences": 65,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 5
+      },
+      "seconds": 74.3,
+      "explainSeconds": 37.3,
+      "reasons": [
+        "The change seems to be a side effect of removing the double IBAN normalisation, which was not requested in the ticket.",
+        "The change seems to be a side effect of removing the double IBAN normalisation, which was not requested in the ticket.",
+        "The change seems to be a side effect of removing the double IBAN normalisation, which was not requested in the ticket.",
+        "The change seems to be a side effect of removing the double IBAN normalisation, which was not requested in the ticket.",
+        "The change seems to be a side effect of removing the double IBAN normalisation, which was not requested in the ticket."
+      ]
+    },
+    {
+      "mr": "19-currency-table",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 8,
+      "differences": 510,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 3,
+        "intended_change": 5
+      },
+      "seconds": 146.3,
+      "explainSeconds": 108.0,
+      "reasons": [
+        "The change in the payment status reports is a side effect of the currency table alignment, not a deliberate change requested by the ticket.",
+        "The change in the decimal places of the accepted currencies does not align with the ticket request to review the decimal places against the ISO 4217 table and make the configuration consistent.",
+        "The change in the payment status reports is likely a side effect of the code change, as it does not align with the ticket's request to review the decimal places of the accepted currencies against the ISO 4217 table.",
+        "The code change aligns the currency table with ISO 4217, which is the requested behaviour change.",
+        "The code change aligns the currency table with ISO 4217, which is the requested behaviour change.",
+        "The code change aligns the currency table with ISO 4217, which is the requested behaviour change.",
+        "The code change aligns the currency table with ISO 4217, which is the requested behaviour change.",
+        "The code change aligns the currency table with ISO 4217, which is the requested behaviour change."
+      ]
+    },
+    {
+      "mr": "20-max-amount-check",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 4,
+      "differences": 52,
+      "flagged": true,
+      "correct": true,
+      "labels": {
+        "probable_regression": 4
+      },
+      "seconds": 84.2,
+      "explainSeconds": 44.0,
+      "reasons": [
+        "The change in the payment status reports seems to be a side effect of the refactoring, as the ticket only asks for a change in the amount check logic.",
+        "The change in the payment status reports seems to be a side effect of the refactoring, as the ticket only asks for a change in the amount check logic.",
+        "The change in the payment status reports seems to be a side effect of the refactoring, as the ticket only asks for a change in the amount check logic.",
+        "The change in the payment status reports seems to be a side effect of the refactoring, as the ticket only asks for a change in the amount check logic."
+      ]
+    }
+  ]
+}

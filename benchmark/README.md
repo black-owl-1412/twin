@@ -61,3 +61,34 @@ Replays (the differences, with no model and no labels) of all 20 MRs were looked
 replays (02, 03) are where the "one change shows up as 5 to 9 groups" problem was first noticed; the
 clustering fix (one model call per change) was then checked and documented on the tuning MRs (08, 10, 16,
 18, 19, 20) and changed no labels. No held-out MR was labelled by any prompt before the final run.
+
+## Results (llama3.2:3b on CPU, prompt v3 = commit 5001d17)
+
+From `results/benchmark-llama3.2_3b.json` and `results/benchmark-baseline.json`. An MR is correct when it is
+flagged exactly when it is a regression. The no-LLM baseline flags every MR with any difference.
+
+| | Tuning (14) | Held-out (6) | All (20) | False alarms (of 10 intended) | Missed regressions (of 10) | Seconds per MR |
+|---|---|---|---|---|---|---|
+| No-LLM baseline | 6 | 3 | 9 | 10 | 1 | 36.5 |
+| llama3.2:3b, v3 | 9 | 5 | 14 | 5 | 1 | 68.6 |
+
+- **Detection by the diff:** 9 of 10 regressions produce at least one difference. MR 17 produces none, as
+  expected, so both approaches miss it.
+- **The model halves the false alarms (10 → 5) without missing a regression the diff can see**, at about
+  twice the time per MR (replay ~36 s, plus one short ticket call and one call per change, ~6–60 s each).
+- **Six held-out MRs is a small sample:** one MR moves the held-out score by 17 points. Read it as a
+  direction, not a measured accuracy.
+- **MR 06 is right for the wrong reason.** "Add the 2028 closing days" is a behaviour change; the model read it
+  as none, so the no-behaviour-change rule flagged it. Catching that MR properly means noticing that Easter
+  Monday 2027 moved, which the model was never asked about.
+- **Where it fails:** reading the ticket. Tickets 11 ("change the AC01 text") and 12 ("lower the minimum fee")
+  were read as no behaviour change, which made two false alarms. On MR 02 one of two changes was called a
+  regression.
+
+Tuning history (all on MRs 07–20, scores in `results/tuning/`):
+
+| Prompt | What changed | Tuning correct | False alarms | Missed |
+|---|---|---|---|---|
+| v1 (cf4a673) | one call per change, label + reason | 8 | 5 | 1 |
+| v2 (3b59dea) | "ticket asks" and "observed" before the label; Paris time shown | 7 | 2 | 5 |
+| v3 (5001d17) | ticket read first; the no-behaviour-change rule applied in code | 9 | 4 | 1 |

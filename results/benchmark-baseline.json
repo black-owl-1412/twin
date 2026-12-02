@@ -1,0 +1,236 @@
+{
+  "approach": "no-LLM baseline (every difference is a regression)",
+  "prompt": "",
+  "tuning": {
+    "mrs": 14,
+    "regressions": 7,
+    "detectedByDiff": 6,
+    "correct": 6,
+    "accuracy": 0.429,
+    "falseAlarms": 7,
+    "missedRegressions": 1,
+    "averageSecondsPerMr": 36.8
+  },
+  "heldout": {
+    "mrs": 6,
+    "regressions": 3,
+    "detectedByDiff": 3,
+    "correct": 3,
+    "accuracy": 0.5,
+    "falseAlarms": 3,
+    "missedRegressions": 0,
+    "averageSecondsPerMr": 35.9
+  },
+  "all": {
+    "mrs": 20,
+    "regressions": 10,
+    "detectedByDiff": 9,
+    "correct": 9,
+    "accuracy": 0.45,
+    "falseAlarms": 10,
+    "missedRegressions": 1,
+    "averageSecondsPerMr": 36.5
+  },
+  "mrs": [
+    {
+      "mr": "01-urgent-surcharge-2eur",
+      "truth": "intended_change",
+      "heldout": true,
+      "groups": 1,
+      "differences": 1511,
+      "flagged": true,
+      "correct": false,
+      "seconds": 33.4
+    },
+    {
+      "mr": "02-migration-closing-day",
+      "truth": "intended_change",
+      "heldout": true,
+      "groups": 8,
+      "differences": 2619,
+      "flagged": true,
+      "correct": false,
+      "seconds": 32.9
+    },
+    {
+      "mr": "03-six-month-horizon",
+      "truth": "intended_change",
+      "heldout": true,
+      "groups": 5,
+      "differences": 117,
+      "flagged": true,
+      "correct": false,
+      "seconds": 34.2
+    },
+    {
+      "mr": "04-lowercase-bic",
+      "truth": "regression",
+      "heldout": true,
+      "groups": 5,
+      "differences": 65,
+      "flagged": true,
+      "correct": true,
+      "seconds": 34.7
+    },
+    {
+      "mr": "05-fee-single-expression",
+      "truth": "regression",
+      "heldout": true,
+      "groups": 1,
+      "differences": 1511,
+      "flagged": true,
+      "correct": true,
+      "seconds": 37.2
+    },
+    {
+      "mr": "06-target2-2028",
+      "truth": "regression",
+      "heldout": true,
+      "groups": 12,
+      "differences": 681,
+      "flagged": true,
+      "correct": true,
+      "seconds": 42.8
+    },
+    {
+      "mr": "07-fee-rate-020",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 2551,
+      "flagged": true,
+      "correct": false,
+      "seconds": 38.5
+    },
+    {
+      "mr": "08-accept-sek",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 5,
+      "differences": 65,
+      "flagged": true,
+      "correct": false,
+      "seconds": 38.2
+    },
+    {
+      "mr": "09-cutoff-15h",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 216,
+      "flagged": true,
+      "correct": false,
+      "seconds": 35.7
+    },
+    {
+      "mr": "10-max-amount-500k",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 5,
+      "differences": 300,
+      "flagged": true,
+      "correct": false,
+      "seconds": 36.9
+    },
+    {
+      "mr": "11-clearer-iban-message",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 27,
+      "flagged": true,
+      "correct": false,
+      "seconds": 37.8
+    },
+    {
+      "mr": "12-min-fee-3",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 803,
+      "flagged": true,
+      "correct": false,
+      "seconds": 35.3
+    },
+    {
+      "mr": "13-chf-urgent-surcharge",
+      "truth": "intended_change",
+      "heldout": false,
+      "groups": 1,
+      "differences": 255,
+      "flagged": true,
+      "correct": false,
+      "seconds": 34.6
+    },
+    {
+      "mr": "14-rounding-constant",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 1,
+      "differences": 12,
+      "flagged": true,
+      "correct": true,
+      "seconds": 34.5
+    },
+    {
+      "mr": "15-cutoff-in-utc",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 1,
+      "differences": 765,
+      "flagged": true,
+      "correct": true,
+      "seconds": 35.6
+    },
+    {
+      "mr": "16-date-bounds-style",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 5,
+      "differences": 76,
+      "flagged": true,
+      "correct": true,
+      "seconds": 34.6
+    },
+    {
+      "mr": "17-ctrlsum-equals",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 0,
+      "differences": 0,
+      "flagged": false,
+      "correct": false,
+      "seconds": 37.4
+    },
+    {
+      "mr": "18-remove-iban-normalise",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 5,
+      "differences": 65,
+      "flagged": true,
+      "correct": true,
+      "seconds": 37.0
+    },
+    {
+      "mr": "19-currency-table",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 8,
+      "differences": 510,
+      "flagged": true,
+      "correct": true,
+      "seconds": 38.3
+    },
+    {
+      "mr": "20-max-amount-check",
+      "truth": "regression",
+      "heldout": false,
+      "groups": 4,
+      "differences": 52,
+      "flagged": true,
+      "correct": true,
+      "seconds": 40.2
+    }
+  ]
+}
