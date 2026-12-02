@@ -1,0 +1,13 @@
+diff --git a/payment-service/src/main/java/dev/twin/payment/domain/TransferValidator.java b/payment-service/src/main/java/dev/twin/payment/domain/TransferValidator.java
+index c54eab5..aefe249 100644
+--- a/payment-service/src/main/java/dev/twin/payment/domain/TransferValidator.java
++++ b/payment-service/src/main/java/dev/twin/payment/domain/TransferValidator.java
+@@ -42,7 +42,7 @@ public class TransferValidator {
+      */
+     private boolean isValidAmount(BigDecimal amount, int minorUnits) {
+         return amount.signum() > 0
+-                && amount.compareTo(properties.maxAmount()) <= 0
++                && amount.compareTo(properties.maxAmount()) < 0
+                 && amount.stripTrailingZeros().scale() <= minorUnits;
+     }
+ }

@@ -1,0 +1,13 @@
+diff --git a/payment-service/src/main/resources/application.yml b/payment-service/src/main/resources/application.yml
+index 62d3123..3a77864 100644
+--- a/payment-service/src/main/resources/application.yml
++++ b/payment-service/src/main/resources/application.yml
+@@ -24,7 +24,7 @@ payment:
+     JPY: 0
+   max-amount: 1000000.00
+   # Same-day execution only for files received before the cut-off, in this zone.
+-  cutoff-time: "16:00"
++  cutoff-time: "15:00"
+   cutoff-zone: Europe/Paris
+   # TARGET2 closing days (besides weekends).
+   holidays:

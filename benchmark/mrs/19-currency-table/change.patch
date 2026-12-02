@@ -1,0 +1,13 @@
+diff --git a/payment-service/src/main/resources/application.yml b/payment-service/src/main/resources/application.yml
+index 62d3123..465b001 100644
+--- a/payment-service/src/main/resources/application.yml
++++ b/payment-service/src/main/resources/application.yml
+@@ -21,7 +21,7 @@ payment:
+     USD: 2
+     GBP: 2
+     CHF: 2
+-    JPY: 0
++    JPY: 2
+   max-amount: 1000000.00
+   # Same-day execution only for files received before the cut-off, in this zone.
+   cutoff-time: "16:00"

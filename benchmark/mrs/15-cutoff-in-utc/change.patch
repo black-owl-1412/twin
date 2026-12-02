@@ -1,0 +1,21 @@
+diff --git a/payment-service/src/main/java/dev/twin/payment/domain/ExecutionDates.java b/payment-service/src/main/java/dev/twin/payment/domain/ExecutionDates.java
+index 415dac6..465d46f 100644
+--- a/payment-service/src/main/java/dev/twin/payment/domain/ExecutionDates.java
++++ b/payment-service/src/main/java/dev/twin/payment/domain/ExecutionDates.java
+@@ -2,6 +2,7 @@ package dev.twin.payment.domain;
+ 
+ import java.time.Instant;
+ import java.time.LocalDate;
++import java.time.ZoneOffset;
+ import java.time.ZonedDateTime;
+ import org.springframework.stereotype.Component;
+ 
+@@ -39,7 +40,7 @@ public class ExecutionDates {
+     }
+ 
+     public Decision decide(LocalDate requested, Instant receivedAt) {
+-        ZonedDateTime received = receivedAt.atZone(properties.cutoffZone());
++        ZonedDateTime received = receivedAt.atZone(ZoneOffset.UTC);
+         LocalDate today = received.toLocalDate();
+ 
+         if (requested.isBefore(today) || requested.isAfter(today.plusYears(1)) || !calendar.isBusinessDay(requested)) {

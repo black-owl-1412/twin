@@ -1,0 +1,13 @@
+diff --git a/payment-service/src/main/java/dev/twin/payment/domain/RejectReason.java b/payment-service/src/main/java/dev/twin/payment/domain/RejectReason.java
+index ea66895..f4ac374 100644
+--- a/payment-service/src/main/java/dev/twin/payment/domain/RejectReason.java
++++ b/payment-service/src/main/java/dev/twin/payment/domain/RejectReason.java
+@@ -2,7 +2,7 @@ package dev.twin.payment.domain;
+ 
+ /** ISO 20022 external status reason codes used in the pain.002 report. */
+ public enum RejectReason {
+-    AC01("Incorrect account number"),
++    AC01("Invalid IBAN (debtor or creditor account)"),
+     RC01("Bank identifier incorrect"),
+     AM03("Currency not allowed"),
+     AM05("Duplicate file"),

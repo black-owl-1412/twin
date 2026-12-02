@@ -1,0 +1,13 @@
+diff --git a/payment-service/src/main/java/dev/twin/payment/domain/PaymentProcessor.java b/payment-service/src/main/java/dev/twin/payment/domain/PaymentProcessor.java
+index 9398800..0f20c01 100644
+--- a/payment-service/src/main/java/dev/twin/payment/domain/PaymentProcessor.java
++++ b/payment-service/src/main/java/dev/twin/payment/domain/PaymentProcessor.java
+@@ -42,7 +42,7 @@ public class PaymentProcessor {
+             return ProcessingResult.rejectedGroup(file, RejectReason.AM18);
+         }
+         // CtrlSum is optional in pain.001; when present it must equal the sum of all amounts exactly.
+-        if (file.controlSum() != null && file.controlSum().compareTo(sum(transfers)) != 0) {
++        if (file.controlSum() != null && !file.controlSum().equals(sum(transfers))) {
+             return ProcessingResult.rejectedGroup(file, RejectReason.AM10);
+         }
+ 

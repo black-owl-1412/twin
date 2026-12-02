@@ -1,0 +1,17 @@
+diff --git a/payment-service/src/main/resources/application.yml b/payment-service/src/main/resources/application.yml
+index 62d3123..65c732e 100644
+--- a/payment-service/src/main/resources/application.yml
++++ b/payment-service/src/main/resources/application.yml
+@@ -44,9 +44,9 @@ payment:
+   # Amounts are in the transfer's own currency.
+   fees:
+     EUR: { rate: 0, min: 0.00, max: 0.00, urgent-surcharge: 1.50 }
+-    USD: { rate: 0.0015, min: 5.00, max: 75.00, urgent-surcharge: 0 }
+-    GBP: { rate: 0.0015, min: 5.00, max: 75.00, urgent-surcharge: 0 }
+-    CHF: { rate: 0.0015, min: 5.00, max: 75.00, urgent-surcharge: 0 }
++    USD: { rate: 0.0015, min: 3.00, max: 75.00, urgent-surcharge: 0 }
++    GBP: { rate: 0.0015, min: 3.00, max: 75.00, urgent-surcharge: 0 }
++    CHF: { rate: 0.0015, min: 3.00, max: 75.00, urgent-surcharge: 0 }
+     JPY: { rate: 0.0015, min: 700, max: 10000, urgent-surcharge: 0 }
+   # Freeze time, e.g. payment.clock.fixed=2026-03-02T10:00:00Z (twin runs and tests). Empty = real time.
+   clock:

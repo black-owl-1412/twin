@@ -1,0 +1,21 @@
+diff --git a/payment-service/src/main/java/dev/twin/payment/domain/FeeCalculator.java b/payment-service/src/main/java/dev/twin/payment/domain/FeeCalculator.java
+index 17502fd..83789be 100644
+--- a/payment-service/src/main/java/dev/twin/payment/domain/FeeCalculator.java
++++ b/payment-service/src/main/java/dev/twin/payment/domain/FeeCalculator.java
+@@ -20,6 +20,8 @@ public class FeeCalculator {
+     /** How one currency is charged. EUR is a flat 0 with a surcharge for urgent payments; others are a percentage. */
+     public record FeeRule(BigDecimal rate, BigDecimal min, BigDecimal max, BigDecimal urgentSurcharge) {}
+ 
++    private static final RoundingMode FEE_ROUNDING = RoundingMode.HALF_UP;
++
+     private final Map<String, FeeRule> rules;
+     private final Map<String, Integer> minorUnits;
+ 
+@@ -41,6 +43,6 @@ public class FeeCalculator {
+         if (urgent) {
+             fee = fee.add(rule.urgentSurcharge());
+         }
+-        return fee.setScale(minorUnits.get(transfer.currency()), RoundingMode.HALF_EVEN);
++        return fee.setScale(minorUnits.get(transfer.currency()), FEE_ROUNDING);
+     }
+ }

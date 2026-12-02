@@ -1,0 +1,20 @@
+diff --git a/payment-service/src/main/resources/application.yml b/payment-service/src/main/resources/application.yml
+index 62d3123..485367d 100644
+--- a/payment-service/src/main/resources/application.yml
++++ b/payment-service/src/main/resources/application.yml
+@@ -22,6 +22,7 @@ payment:
+     GBP: 2
+     CHF: 2
+     JPY: 0
++    SEK: 2
+   max-amount: 1000000.00
+   # Same-day execution only for files received before the cut-off, in this zone.
+   cutoff-time: "16:00"
+@@ -48,6 +49,7 @@ payment:
+     GBP: { rate: 0.0015, min: 5.00, max: 75.00, urgent-surcharge: 0 }
+     CHF: { rate: 0.0015, min: 5.00, max: 75.00, urgent-surcharge: 0 }
+     JPY: { rate: 0.0015, min: 700, max: 10000, urgent-surcharge: 0 }
++    SEK: { rate: 0.0015, min: 50.00, max: 750.00, urgent-surcharge: 0 }
+   # Freeze time, e.g. payment.clock.fixed=2026-03-02T10:00:00Z (twin runs and tests). Empty = real time.
+   clock:
+     fixed: ""

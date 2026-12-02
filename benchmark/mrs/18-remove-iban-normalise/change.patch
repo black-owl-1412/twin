@@ -1,0 +1,13 @@
+diff --git a/payment-service/src/main/java/dev/twin/payment/domain/Iban.java b/payment-service/src/main/java/dev/twin/payment/domain/Iban.java
+index 2a29190..e6c8cdd 100644
+--- a/payment-service/src/main/java/dev/twin/payment/domain/Iban.java
++++ b/payment-service/src/main/java/dev/twin/payment/domain/Iban.java
+@@ -40,7 +40,7 @@ public final class Iban {
+     }
+ 
+     public static boolean isValid(String rawIban) {
+-        String iban = normalise(rawIban);
++        String iban = rawIban;
+         if (iban == null || iban.length() < 4 || !iban.chars().allMatch(Character::isLetterOrDigit)) {
+             return false;
+         }
