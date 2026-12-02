@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr><MsgId>MSG-0003</MsgId><NbOfTxs>1</NbOfTxs></GrpHdr>
+    <PmtInf>
+      <PmtInfId>PMT-0003</PmtInfId>
+      <ReqdExctnDt><Dt>2026-03-03</Dt></ReqdExctnDt>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>E2E-0003</EndToEndId></PmtId>
+      </CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>

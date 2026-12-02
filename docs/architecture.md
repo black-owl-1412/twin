@@ -102,7 +102,8 @@ Decisions:
 
   Changing a fee is a typical ticket, so it should be a config change you can review, not code.
 - **Postgres + Flyway, for one table** (`processed_message(msg_id PK, received_at)`). Duplicate-file rejection is a real banking rule, and it needs state that survives restarts. Flyway makes the schema versioned and reviewable.
-- **A plain layered structure:** `api` (controller), `domain` (records + rules), `report` (pain.002 writer), `store` (repository). Four packages are enough. No hexagonal or ports-and-adapters layer, because there is a single adapter of each kind.
+- **A plain layered structure:** `api` (controller, error handling), `xml` (pain.001 reader and pain.002 writer, the only code that knows the XML shape), `domain` (flat records + rules), `store` (repository). Four packages are enough. No hexagonal or ports-and-adapters layer, because there is a single adapter of each kind.
+- **XML records mirror the file; domain records are flat.** The rules read `transfer.creditorIban()`, not `tx.creditorAccount().id().iban()`, so they stay short and independent of the XML nesting.
 
 ## 4. corpus
 

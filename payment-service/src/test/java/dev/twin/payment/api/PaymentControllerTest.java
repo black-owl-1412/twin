@@ -1,0 +1,28 @@
+package dev.twin.payment.api;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import dev.twin.payment.xml.Pain001Parser;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(PaymentController.class)
+@Import(Pain001Parser.class)
+class PaymentControllerTest {
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @Test
+    void malformedXmlIsABadRequest() throws Exception {
+        mockMvc.perform(post("/payments").contentType(MediaType.APPLICATION_XML).content("<Document><oops"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").exists());
+    }
+}
