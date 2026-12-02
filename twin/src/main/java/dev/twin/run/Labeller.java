@@ -16,9 +16,14 @@ import java.util.Set;
  * <ol>
  *   <li>a group a reviewer approved earlier (by its stable id) is {@code approved} and skips the model;
  *   <li>with no model (no ticket or diff given), every group is a probable regression: the no-LLM baseline;
+ *   <li>otherwise the model first reads the ticket alone: if it asks for no behaviour change (refactoring, cleanup),
+ *       every difference is a probable regression. That rule is applied here, in code, not by the model;
  *   <li>otherwise the explainer labels each cluster (one change, possibly seen in several fields) with one call, and
  *       the label applies to all the cluster's groups that are not approved.
  * </ol>
+ *
+ * <p>Why the split: in tuning, a 3B model asked "is this difference what the ticket wants?" in one step often wrote
+ * a reason that contradicted its label. Asked first only about the ticket, it has one small question to answer.
  */
 public final class Labeller {
 
@@ -37,6 +42,14 @@ public final class Labeller {
             clusters.computeIfAbsent(g.cluster(), c -> new ArrayList<>()).add(g);
         }
         Map<String, ReportGroup> labelled = new HashMap<>();
+        Explainer.TicketReading ticket = null;
+        if (explainer != null && mr != null && groups.stream().anyMatch(g -> !approved.contains(g.id()))) {
+            ticket = explainer.readTicket(mr.ticket());
+            System.out.println(
+                    ticket == null
+                            ? "could not read the ticket: asking about each change"
+                            : "ticket: behaviour change " + ticket.behaviourChange() + ", asks: " + ticket.asks());
+        }
         int n = 0;
         for (List<DiffGroup> cluster : clusters.values()) {
             n++;
@@ -61,6 +74,21 @@ public final class Labeller {
                                     g,
                                     Explainer.REGRESSION,
                                     "No model was asked: every difference counts as a probable regression.",
+                                    null,
+                                    0,
+                                    0));
+                }
+                continue;
+            }
+            if (ticket != null && !ticket.behaviourChange()) {
+                for (DiffGroup g : open) {
+                    labelled.put(
+                            g.id(),
+                            ReportGroup.of(
+                                    g,
+                                    Explainer.REGRESSION,
+                                    "The ticket asks for no behaviour change (" + ticket.asks()
+                                            + "), but the status reports changed.",
                                     null,
                                     0,
                                     0));

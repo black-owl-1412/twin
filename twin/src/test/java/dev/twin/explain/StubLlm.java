@@ -16,15 +16,15 @@ import java.util.List;
  * A fake OpenAI-compatible server on a random local port (the JDK's built-in HTTP server). Answers are queued in
  * advance; each request takes the next one. The request bodies are kept so tests can inspect the prompts.
  */
-final class StubLlm implements AutoCloseable {
+public final class StubLlm implements AutoCloseable {
 
     record Answer(int status, String body, Duration delay) {}
 
     private final HttpServer server;
     private final Deque<Answer> answers = new ArrayDeque<>();
-    final List<String> requests = new ArrayList<>();
+    public final List<String> requests = new ArrayList<>();
 
-    StubLlm() {
+    public StubLlm() {
         try {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         } catch (IOException e) {
@@ -47,11 +47,11 @@ final class StubLlm implements AutoCloseable {
     }
 
     /** A normal reply whose message content is {@code content}. */
-    StubLlm reply(String content) {
+    public StubLlm reply(String content) {
         return reply(content, "stop");
     }
 
-    StubLlm reply(String content, String finishReason) {
+    public StubLlm reply(String content, String finishReason) {
         String escaped = content.replace("\\", "\\\\").replace("\"", "\\\"");
         answers.add(new Answer(
                 200,
@@ -61,17 +61,17 @@ final class StubLlm implements AutoCloseable {
         return this;
     }
 
-    StubLlm error(int status, String body) {
+    public StubLlm error(int status, String body) {
         answers.add(new Answer(status, body, Duration.ZERO));
         return this;
     }
 
-    StubLlm slowReply(Duration delay) {
+    public StubLlm slowReply(Duration delay) {
         answers.add(new Answer(200, "{}", delay));
         return this;
     }
 
-    LlmClient client(Duration timeout) {
+    public LlmClient client(Duration timeout) {
         URI base = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
         return new LlmClient(new LlmClient.Config(base, "test-model", "test-key", timeout, 300));
     }
