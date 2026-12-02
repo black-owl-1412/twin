@@ -92,12 +92,12 @@ Multi-stage Dockerfiles for payment-service and twin (Temurin 21 JRE, non-root u
 
 **S5.1 LLM client**
 `HttpClient` + Jackson. OpenAI-compatible chat completions with JSON mode, reply cap and timeout. Configured from environment variables.
-- AC: unit tests against a stub HTTP server cover success, invalid JSON then retry, a server 500, and a timeout.
+- AC: unit tests against a stub HTTP server cover success, a server 500, a timeout, and a reply cut off by the token cap. (Retrying after an invalid reply is the explainer's job: S5.2.)
 
 **S5.2 Prompt and validation**
 Capped inputs, delimiters, untrusted-input instruction. Labels are validated, and the confidence is clamped to [0, 1].
 - AC: a test proves the prompt never exceeds the size cap, even with a 1 MB diff.
-- AC: after two invalid replies the group is reported as `unexplained`.
+- AC: an invalid reply is retried once with the validation error; after two invalid replies the group is reported as `unexplained`.
 - AC: a test proves the benchmark's `expected.json` never reaches the prompt.
 
 **S5.3 Wire it into twin**
