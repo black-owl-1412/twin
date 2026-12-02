@@ -7,3 +7,14 @@ management:
     web:
       exposure:
         include: health
+
+# Business rules. Each change here is a behaviour change: review it like code.
+payment:
+  # Allowed currencies and their decimal places (ISO 4217 minor units).
+  minor-units-by-currency:
+    EUR: 2
+    USD: 2
+    GBP: 2
+    CHF: 2
+    JPY: 0
+  max-amount: 1000000.00
