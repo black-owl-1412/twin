@@ -7,6 +7,32 @@ import { RunSummary, RunsApi, labelText } from './runs-api';
   imports: [RouterLink],
   template: `
     <h1>Runs</h1>
+    <p class="intro">
+      Each run replays the same 1,000 payment files through the last release of the payment service
+      and through a merge request, and compares the answers. Every group of differences gets a
+      label:
+    </p>
+    <ul class="legend">
+      <li>
+        <span class="label label-intended_change">intended change</span> the ticket asked for it
+      </li>
+      <li>
+        <span class="label label-probable_regression">probable regression</span> the ticket did not
+        ask for it: the merge is blocked
+      </li>
+      <li>
+        <span class="label label-unexplained">unexplained</span> the model gave no valid answer:
+        blocked too
+      </li>
+      <li>
+        <span class="label label-approved">approved</span> a reviewer accepted it as the new
+        expected behaviour
+      </li>
+    </ul>
+    <p class="muted">
+      Runs named <code>…~replay</code> have no model: every difference counts as a regression (the
+      baseline the model is compared with).
+    </p>
     @if (error()) {
       <p class="error">{{ error() }}</p>
     } @else if (runs() === null) {
@@ -21,7 +47,7 @@ import { RunSummary, RunsApi, labelText } from './runs-api';
             <th>Model</th>
             <th class="num">Files</th>
             <th class="num">Differences</th>
-            <th>Labels</th>
+            <th>Labels of the differences</th>
             <th>Verdict</th>
           </tr>
         </thead>

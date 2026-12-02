@@ -11,4 +11,5 @@ npx ng build            # dist/dashboard/browser, served by: twin serve --dashbo
 ```
 
 Start the API first, from the repository root: `java -jar twin/target/twin.jar serve` (reads `results/runs/`,
-writes `twin-approvals.json`). `docker compose up --build` runs everything instead.
+writes `twin-approvals.json`). It listens on 127.0.0.1 by default; on WSL, add `--host 0.0.0.0` so the Windows
+browser can reach it. `docker compose up --build` runs everything instead.

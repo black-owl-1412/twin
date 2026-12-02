@@ -31,8 +31,14 @@ interface Change {
         {{ view.report.explainSeconds }} s
       </p>
       <p class="meta">
-        baseline <code>{{ view.report.baseline }}</code> → candidate
+        last release <code>{{ view.report.baseline }}</code> · merge request
         <code>{{ view.report.candidate }}</code>
+      </p>
+      <p class="intro">
+        Each change below is one behaviour that differs between the two versions, shown as the
+        fields of the payment status report that changed. The label and the reason come from the
+        model, which read the ticket and the code change; the tables show real examples, with the
+        payment that produced them.
       </p>
 
       @for (change of changes(); track change.cluster; let i = $index) {
@@ -46,7 +52,7 @@ interface Change {
               <span class="muted">model confidence {{ change.confidence }}</span>
             }
           </header>
-          <p class="reason">{{ change.reason }}</p>
+          <p class="reason"><span class="muted">Why:</span> {{ change.reason }}</p>
 
           @for (group of change.groups; track group.id) {
             <div class="field">
@@ -61,9 +67,9 @@ interface Change {
                 <thead>
                   <tr>
                     <th>File</th>
-                    <th>Baseline</th>
-                    <th>Candidate</th>
-                    <th>Input</th>
+                    <th>Last release</th>
+                    <th>Merge request</th>
+                    <th>Payment that produced it</th>
                   </tr>
                 </thead>
                 <tbody>
