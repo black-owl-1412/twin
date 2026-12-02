@@ -1,5 +1,6 @@
 package dev.twin;
 
+import dev.twin.diff.DiffGroup;
 import dev.twin.explain.Explainer;
 import dev.twin.explain.LlmClient;
 import dev.twin.explain.MergeRequest;
@@ -17,15 +18,25 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * {@code java -jar twin.jar run --baseline IMAGE --candidate IMAGE --corpus DIR --out report.json
- * [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]}
+ * Two commands:
  *
- * <p>With a diff and a ticket, each difference group is labelled by the model (configured by {@code LLM_BASE_URL},
- * {@code LLM_MODEL}, {@code LLM_API_KEY}). Without them, every group counts as a probable regression: the no-LLM
- * baseline. {@code summary.md}, the merge request comment, is written next to the report.
+ * <pre>
+ * twin run --baseline IMAGE --candidate IMAGE --corpus DIR --out report.json
+ *          [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
+ * twin explain --report report.json --out labelled.json
+ *          [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
+ * </pre>
+ *
+ * <p>{@code run} replays the corpus and labels the difference groups. {@code explain} labels the groups of an
+ * existing report again without replaying, which is what the benchmark does while the prompt is tuned.
+ *
+ * <p>With a diff and a ticket, each group is labelled by the model ({@code LLM_BASE_URL}, {@code LLM_MODEL},
+ * {@code LLM_API_KEY}). Without them, every group counts as a probable regression: the no-LLM baseline. {@code
+ * summary.md}, the merge request comment, is written next to the output.
  *
  * <p>Exit code 0: no probable regression. 1: at least one group is a probable regression or unexplained. 2: twin
  * itself failed, e.g. Docker is not running or an image does not start.
@@ -38,81 +49,134 @@ public final class TwinApplication {
     private TwinApplication() {}
 
     public static void main(String[] args) {
-        if (args.length == 0 || !args[0].equals("run")) {
-            System.exit(usage("expected a command: run"));
+        if (args.length == 0) {
+            System.exit(usage("expected a command: run or explain"));
         }
-        System.exit(run(Arrays.copyOfRange(args, 1, args.length), System.getenv()));
+        String[] rest = Arrays.copyOfRange(args, 1, args.length);
+        int code = switch (args[0]) {
+            case "run" -> run(options(rest), System.getenv());
+            case "explain" -> explain(options(rest), System.getenv());
+            default -> usage("unknown command " + args[0]);
+        };
+        System.exit(code);
     }
 
-    static int run(String[] args, Map<String, String> env) {
-        Map<String, String> options = new HashMap<>();
-        for (int i = 0; i + 1 < args.length; i += 2) {
-            options.put(args[i], args[i + 1]);
-        }
-        for (String required : new String[] {"--baseline", "--candidate", "--corpus", "--out"}) {
-            if (!options.containsKey(required)) {
-                return usage("missing " + required);
-            }
-        }
-        if (options.containsKey("--mr-diff") != options.containsKey("--ticket")) {
-            return usage("--mr-diff and --ticket go together");
+    static int run(Map<String, String> options, Map<String, String> env) {
+        if (missing(options, "--baseline", "--candidate", "--corpus", "--out")) {
+            return 2;
         }
         try {
-            Path out = Path.of(options.get("--out"));
             var baseline = Target.of(options.get("--baseline"));
             var candidate = Target.of(options.get("--candidate"));
             var comparison = new TwinRunner().run(baseline, candidate, Path.of(options.get("--corpus")));
-
-            MergeRequest mr = null;
-            Explainer explainer = null;
-            String model = "none";
-            if (options.containsKey("--mr-diff")) {
-                mr = MergeRequest.fromFiles(Path.of(options.get("--mr-diff")), Path.of(options.get("--ticket")));
-                var llm = new LlmClient(LlmClient.Config.fromEnvironment(env));
-                explainer = new Explainer(llm);
-                model = llm.config().model();
-            }
-            var approved =
-                    Approvals.read(options.containsKey("--approvals") ? Path.of(options.get("--approvals")) : null);
-
-            long started = System.nanoTime();
-            var groups = new Labeller(explainer, approved).label(comparison.groups(), mr);
-            double explainSeconds = Math.round((System.nanoTime() - started) / 1e8) / 10.0;
-
-            var report = new Report(
+            var replayed = new Report(
                     RUN_ID.format(Instant.now()),
                     baseline.image(),
                     candidate.image(),
-                    model,
+                    "none",
                     comparison.files(),
                     comparison.differences(),
-                    Report.verdictOf(groups),
+                    "",
                     comparison.seconds(),
-                    explainSeconds,
-                    groups);
-            report.write(out);
-            Path summary = out.resolveSibling("summary.md");
-            Files.writeString(summary, Summary.markdown(report), StandardCharsets.UTF_8);
-            System.out.printf(
-                    "%s: %d files, %d differences in %d groups (replay %.1f s, labels %.1f s). Report: %s%n",
-                    report.verdict(),
-                    report.files(),
-                    report.differences(),
-                    groups.size(),
-                    report.replaySeconds(),
-                    report.explainSeconds(),
-                    out);
-            return report.verdict().equals(Report.PASS) ? 0 : 1;
+                    0,
+                    List.of());
+            return labelAndWrite(replayed, comparison.groups(), options, env);
         } catch (Exception e) {
             System.err.println("twin failed: " + e);
             return 2;
         }
     }
 
+    static int explain(Map<String, String> options, Map<String, String> env) {
+        if (missing(options, "--report", "--out")) {
+            return 2;
+        }
+        try {
+            Report earlier = Report.read(Path.of(options.get("--report")));
+            List<DiffGroup> groups = earlier.groups().stream()
+                    .map(g -> new DiffGroup(
+                            g.id(), g.pathPattern(), g.kind(), g.valuePattern(), g.count(), g.files(), g.samples()))
+                    .toList();
+            return labelAndWrite(earlier, groups, options, env);
+        } catch (Exception e) {
+            System.err.println("twin failed: " + e);
+            return 2;
+        }
+    }
+
+    /** Labels the groups, writes report and summary, and turns the verdict into the exit code. */
+    private static int labelAndWrite(
+            Report replayed, List<DiffGroup> groups, Map<String, String> options, Map<String, String> env)
+            throws Exception {
+        if (options.containsKey("--mr-diff") != options.containsKey("--ticket")) {
+            return usage("--mr-diff and --ticket go together");
+        }
+        MergeRequest mr = null;
+        Explainer explainer = null;
+        String model = "none";
+        if (options.containsKey("--mr-diff")) {
+            mr = MergeRequest.fromFiles(Path.of(options.get("--mr-diff")), Path.of(options.get("--ticket")));
+            var llm = new LlmClient(LlmClient.Config.fromEnvironment(env));
+            explainer = new Explainer(llm);
+            model = llm.config().model();
+        }
+        var approved = Approvals.read(options.containsKey("--approvals") ? Path.of(options.get("--approvals")) : null);
+
+        long started = System.nanoTime();
+        var labelled = new Labeller(explainer, approved).label(groups, mr);
+        double explainSeconds = Math.round((System.nanoTime() - started) / 1e8) / 10.0;
+
+        var report = new Report(
+                replayed.runId(),
+                replayed.baseline(),
+                replayed.candidate(),
+                model,
+                replayed.files(),
+                replayed.differences(),
+                Report.verdictOf(labelled),
+                replayed.replaySeconds(),
+                explainSeconds,
+                labelled);
+        Path out = Path.of(options.get("--out"));
+        report.write(out);
+        Files.writeString(out.resolveSibling("summary.md"), Summary.markdown(report), StandardCharsets.UTF_8);
+        System.out.printf(
+                "%s: %d files, %d differences in %d groups (replay %.1f s, labels %.1f s). Report: %s%n",
+                report.verdict(),
+                report.files(),
+                report.differences(),
+                labelled.size(),
+                report.replaySeconds(),
+                report.explainSeconds(),
+                out);
+        return report.verdict().equals(Report.PASS) ? 0 : 1;
+    }
+
+    private static Map<String, String> options(String[] args) {
+        Map<String, String> options = new HashMap<>();
+        for (int i = 0; i + 1 < args.length; i += 2) {
+            options.put(args[i], args[i + 1]);
+        }
+        return options;
+    }
+
+    private static boolean missing(Map<String, String> options, String... required) {
+        for (String name : required) {
+            if (!options.containsKey(name)) {
+                usage("missing " + name);
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static int usage(String problem) {
         System.err.println(problem);
-        System.err.println("usage: twin run --baseline IMAGE --candidate IMAGE --corpus DIR --out report.json"
-                + " [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]");
+        System.err.println("""
+                usage: twin run --baseline IMAGE --candidate IMAGE --corpus DIR --out report.json
+                                [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]
+                       twin explain --report report.json --out labelled.json
+                                [--mr-diff change.patch --ticket ticket.md] [--approvals twin-approvals.json]""");
         return 2;
     }
 }
