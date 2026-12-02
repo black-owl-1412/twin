@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class ErrorHandler {
 
-    @ExceptionHandler(InvalidPain001Exception.class)
-    public ProblemDetail invalidFile(InvalidPain001Exception e) {
+    @ExceptionHandler({InvalidPain001Exception.class, InvalidRequestException.class})
+    public ProblemDetail badRequest(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 }

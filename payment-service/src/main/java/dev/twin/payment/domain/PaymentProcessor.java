@@ -2,7 +2,7 @@ package dev.twin.payment.domain;
 
 import dev.twin.payment.store.ProcessedMessages;
 import java.math.BigDecimal;
-import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -19,24 +19,22 @@ public class PaymentProcessor {
     private final TransferValidator validator;
     private final ExecutionDates executionDates;
     private final FeeCalculator fees;
-    private final Clock clock;
 
     public PaymentProcessor(
             ProcessedMessages processedMessages,
             TransferValidator validator,
             ExecutionDates executionDates,
-            FeeCalculator fees,
-            Clock clock) {
+            FeeCalculator fees) {
         this.processedMessages = processedMessages;
         this.validator = validator;
         this.executionDates = executionDates;
         this.fees = fees;
-        this.clock = clock;
     }
 
-    public ProcessingResult process(PaymentFile file) {
+    /** @param receivedAt when the file arrived: it decides "today" and the cut-off */
+    public ProcessingResult process(PaymentFile file, Instant receivedAt) {
         // Every MsgId received is recorded, even if the file is then rejected: a corrected file needs a new MsgId.
-        if (!processedMessages.recordIfNew(file.messageId(), clock.instant())) {
+        if (!processedMessages.recordIfNew(file.messageId(), receivedAt)) {
             return ProcessingResult.rejectedGroup(file, RejectReason.AM05);
         }
         List<Transfer> transfers = file.transfers();
@@ -50,7 +48,7 @@ public class PaymentProcessor {
 
         List<TransferResult> results = new ArrayList<>();
         for (PaymentBatch batch : file.batches()) {
-            var date = executionDates.decide(batch.requestedExecutionDate());
+            var date = executionDates.decide(batch.requestedExecutionDate(), receivedAt);
             for (Transfer transfer : batch.transfers()) {
                 Optional<RejectReason> reason =
                         validator.validate(batch, transfer).or(() -> Optional.ofNullable(date.rejection()));

@@ -93,6 +93,7 @@ Decisions:
 - **`HALF_EVEN` (banker's rounding) for fees.** It avoids the upward bias of `HALF_UP` over many transactions. This makes "rounding mode changed" a realistic regression for the benchmark.
 - **The cut-off uses `ZonedDateTime` with an explicit `ZoneId` ("Europe/Paris").** A cut-off computed in the server's default zone (often UTC in containers) is a classic production bug, off by one or two hours depending on daylight saving.
 - **Time comes from an injected `java.time.Clock`.** Tests and twin runs fix the clock from configuration (`payment.clock.fixed=2026-03-02T10:00:00Z`). Without that, "today" and the cut-off would change between the two runs, and the diff would be noise.
+- **The receipt time is an explicit input to the pipeline.** The controller takes it from the clock, or, in replay mode only (`payment.replay.enabled=true`, set by twin), from an `X-Received-At` header that twin fills from the corpus manifest. *Why:* with one fixed clock every replayed file would be "received" at the same instant, so the corpus's cut-off cases would do nothing and a cut-off regression would produce no difference at all. Outside replay mode the header is refused (400), because a client must never pick its own receipt time to beat the cut-off.
 - **Holidays come from a configured list (TARGET2 closing days per year), not a library.** That's a few lines, visible and testable. A computed Easter would add code for little value.
 - **Fee rules live in configuration** (`payment.fees.*`):
 

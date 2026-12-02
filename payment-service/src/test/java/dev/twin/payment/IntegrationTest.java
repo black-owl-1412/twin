@@ -16,7 +16,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * Base class for tests that start the whole application against a real Postgres in Docker. All subclasses share one
  * Spring context and one container (same configuration = same cached context), so the container starts once.
  */
-@SpringBootTest(properties = "payment.clock.fixed=2026-03-02T10:00:00Z")
+// Configured like a twin run: a fixed clock, and replay mode so tests can set each file's receipt time.
+@SpringBootTest(properties = {"payment.clock.fixed=2026-03-02T10:00:00Z", "payment.replay.enabled=true"})
 @AutoConfigureMockMvc
 @Import(IntegrationTest.Postgres.class)
 public abstract class IntegrationTest {

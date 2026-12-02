@@ -1,6 +1,6 @@
 package dev.twin.payment.domain;
 
-import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import org.springframework.stereotype.Component;
@@ -8,18 +8,16 @@ import org.springframework.stereotype.Component;
 /**
  * Decides when a batch executes, or why its requested date is rejected (DT01).
  *
- * <p>"Now" comes from the injected {@link Clock}, converted to the cut-off zone (Europe/Paris). Using the server's
- * default zone instead would move the cut-off by one or two hours in a container running on UTC.
+ * <p>Everything is judged from the moment the file was received, converted to the cut-off zone (Europe/Paris). Using
+ * the server's default zone instead would move the cut-off by one or two hours in a container running on UTC.
  */
 @Component
 public class ExecutionDates {
 
-    private final Clock clock;
     private final PaymentProperties properties;
     private final BusinessCalendar calendar;
 
-    public ExecutionDates(Clock clock, PaymentProperties properties, BusinessCalendar calendar) {
-        this.clock = clock;
+    public ExecutionDates(PaymentProperties properties, BusinessCalendar calendar) {
         this.properties = properties;
         this.calendar = calendar;
     }
@@ -40,15 +38,15 @@ public class ExecutionDates {
         }
     }
 
-    public Decision decide(LocalDate requested) {
-        ZonedDateTime now = ZonedDateTime.now(clock.withZone(properties.cutoffZone()));
-        LocalDate today = now.toLocalDate();
+    public Decision decide(LocalDate requested, Instant receivedAt) {
+        ZonedDateTime received = receivedAt.atZone(properties.cutoffZone());
+        LocalDate today = received.toLocalDate();
 
         if (requested.isBefore(today) || requested.isAfter(today.plusYears(1)) || !calendar.isBusinessDay(requested)) {
             return Decision.reject();
         }
         // Same-day execution only before the cut-off: 15:59:59 is in time, 16:00:00 is not.
-        boolean pastCutoff = !now.toLocalTime().isBefore(properties.cutoffTime());
+        boolean pastCutoff = !received.toLocalTime().isBefore(properties.cutoffTime());
         if (requested.equals(today) && pastCutoff) {
             return Decision.executeOn(calendar.nextBusinessDay(today));
         }

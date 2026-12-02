@@ -11,10 +11,8 @@ import static org.mockito.Mockito.when;
 
 import dev.twin.payment.store.ProcessedMessages;
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,18 +23,21 @@ import org.junit.jupiter.params.provider.ValueSource;
 class PaymentProcessorTest {
 
     // Monday 2 March 2026, 11:00 in Paris.
-    private final Clock clock = Clock.fixed(Instant.parse("2026-03-02T10:00:00Z"), ZoneOffset.UTC);
+    private static final Instant RECEIVED_AT = Instant.parse("2026-03-02T10:00:00Z");
     private final ProcessedMessages processedMessages = mock(ProcessedMessages.class);
     private final PaymentProcessor processor = new PaymentProcessor(
             processedMessages,
             new TransferValidator(TestData.PROPERTIES),
-            new ExecutionDates(clock, TestData.PROPERTIES, new BusinessCalendar(TestData.PROPERTIES)),
-            new FeeCalculator(TestData.PROPERTIES),
-            clock);
+            new ExecutionDates(TestData.PROPERTIES, new BusinessCalendar(TestData.PROPERTIES)),
+            new FeeCalculator(TestData.PROPERTIES));
 
     @BeforeEach
     void everyFileIsNew() {
         when(processedMessages.recordIfNew(anyString(), any())).thenReturn(true);
+    }
+
+    private ProcessingResult process(PaymentFile file) {
+        return processor.process(file, RECEIVED_AT);
     }
 
     private static PaymentFile file(String numberOfTransactions, String controlSum, PaymentBatch... batches) {
@@ -49,8 +50,7 @@ class PaymentProcessorTest {
 
     @Test
     void acceptsAValidFileWithFeesAndExecutionDates() {
-        var result =
-                processor.process(file("2", "300.00", batch(transfer("100.00", "EUR"), transfer("200.00", "USD"))));
+        var result = process(file("2", "300.00", batch(transfer("100.00", "EUR"), transfer("200.00", "USD"))));
 
         assertThat(result.groupStatus()).isEqualTo(Status.ACCP);
         assertThat(result.transfers())
@@ -63,7 +63,7 @@ class PaymentProcessorTest {
     void rejectsADuplicateFile() {
         when(processedMessages.recordIfNew(anyString(), any())).thenReturn(false);
 
-        var result = processor.process(file("1", null, batch(transfer())));
+        var result = process(file("1", null, batch(transfer())));
 
         assertThat(result.groupStatus()).isEqualTo(Status.RJCT);
         assertThat(result.groupReason()).isEqualTo(RejectReason.AM05);
@@ -73,34 +73,31 @@ class PaymentProcessorTest {
     @ParameterizedTest
     @ValueSource(strings = {"2", "0", "one", ""})
     void rejectsAWrongNumberOfTransactions(String declared) {
-        var result = processor.process(file(declared, null, batch(transfer())));
+        var result = process(file(declared, null, batch(transfer())));
         assertThat(result.groupReason()).isEqualTo(RejectReason.AM18);
     }
 
     @Test
     void acceptsANumberOfTransactionsWithLeadingZeros() {
-        assertThat(processor.process(file("01", null, batch(transfer()))).groupStatus())
-                .isEqualTo(Status.ACCP);
+        assertThat(process(file("01", null, batch(transfer()))).groupStatus()).isEqualTo(Status.ACCP);
     }
 
     @Test
     void rejectsAWrongControlSum() {
-        var result = processor.process(file("1", "100.01", batch(transfer("100.00", "EUR"))));
+        var result = process(file("1", "100.01", batch(transfer("100.00", "EUR"))));
         assertThat(result.groupReason()).isEqualTo(RejectReason.AM10);
     }
 
     @Test
     void controlSumIsComparedByValueNotScale() {
-        assertThat(processor
-                        .process(file("1", "100", batch(transfer("100.00", "EUR"))))
-                        .groupStatus())
+        assertThat(process(file("1", "100", batch(transfer("100.00", "EUR")))).groupStatus())
                 .isEqualTo(Status.ACCP);
     }
 
     @Test
     void mixedResultsMakeTheGroupPartial() {
         var bad = transferTo("DE00370400440532013000", "DEUTDEFF");
-        var result = processor.process(file("2", null, batch(transfer(), bad)));
+        var result = process(file("2", null, batch(transfer(), bad)));
 
         assertThat(result.groupStatus()).isEqualTo(Status.PART);
         assertThat(result.transfers()).extracting(TransferResult::reason).containsExactly(null, RejectReason.AC01);
@@ -110,7 +107,7 @@ class PaymentProcessorTest {
     @Test
     void aBadDateRejectsEveryTransferOfTheBatch() {
         var saturday = batch(LocalDate.of(2026, 3, 7), false, transfer(), transfer());
-        var result = processor.process(file("2", null, saturday));
+        var result = process(file("2", null, saturday));
 
         assertThat(result.groupStatus()).isEqualTo(Status.RJCT);
         assertThat(result.transfers()).extracting(TransferResult::reason).containsOnly(RejectReason.DT01);
@@ -119,11 +116,7 @@ class PaymentProcessorTest {
     @Test
     void urgentBatchesPayTheSurcharge() {
         var urgent = batch(LocalDate.of(2026, 3, 3), true, transfer());
-        assertThat(processor
-                        .process(file("1", null, urgent))
-                        .transfers()
-                        .getFirst()
-                        .fee())
+        assertThat(process(file("1", null, urgent)).transfers().getFirst().fee())
                 .isEqualTo(new BigDecimal("1.50"));
     }
 }

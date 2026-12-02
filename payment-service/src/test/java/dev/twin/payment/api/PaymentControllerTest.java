@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dev.twin.payment.ClockConfig;
 import dev.twin.payment.domain.PaymentProcessor;
 import dev.twin.payment.xml.Pain001Parser;
 import dev.twin.payment.xml.Pain002Writer;
@@ -16,7 +17,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PaymentController.class)
-@Import(Pain001Parser.class)
+@Import({Pain001Parser.class, ClockConfig.class})
 class PaymentControllerTest {
 
     @Autowired
@@ -33,5 +34,15 @@ class PaymentControllerTest {
         mockMvc.perform(post("/payments").contentType(MediaType.APPLICATION_XML).content("<Document><oops"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").exists());
+    }
+
+    @Test
+    void receiptTimeHeaderIsRefusedOutsideReplayMode() throws Exception {
+        mockMvc.perform(post("/payments")
+                        .contentType(MediaType.APPLICATION_XML)
+                        .header("X-Received-At", "2026-03-02T15:30:00Z")
+                        .content("<Document/>"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("X-Received-At is only accepted in replay mode"));
     }
 }

@@ -66,6 +66,17 @@ class PaymentApiIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void inReplayModeTheReceiptTimeComesFromTheHeader() throws Exception {
+        // single-transfer.xml asks for 3 March. Received that day at 16:30 Paris time: past the cut-off.
+        mockMvc.perform(post("/payments")
+                        .contentType(MediaType.APPLICATION_XML)
+                        .header("X-Received-At", "2026-03-03T15:30:00Z")
+                        .content(fixture("single-transfer.xml")))
+                .andExpect(status().isOk())
+                .andExpect(xpath(tx(1, 1, "p:StsRsnInf/p:AddtlInf"), NS).string("EXEC_DATE=2026-03-04"));
+    }
+
+    @Test
     void theSameFileTwiceIsRejectedTheSecondTime() throws Exception {
         byte[] file = fixture("single-transfer.xml");
 
